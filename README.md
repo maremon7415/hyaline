@@ -1,6 +1,5 @@
 # Kaach
 
-[![Checks](https://github.com/maremon7415/kaach/actions/workflows/check.yml/badge.svg)](https://github.com/maremon7415/kaach/actions/workflows/check.yml)
 [![Plasma 6.8+](https://img.shields.io/badge/KDE%20Plasma-6.8%2B-1d99f3)](#will-it-work-on-my-computer)
 [![Wayland](https://img.shields.io/badge/session-Wayland-ffbc00)](#will-it-work-on-my-computer)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ccf6d)](LICENSE)
