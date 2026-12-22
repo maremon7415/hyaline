@@ -12,7 +12,7 @@ ColumnLayout {
         title: i18n("Shape")
         Line {
             title: i18n("Bar")
-            hint: ({ auto: i18n("Joins the edge for open windows"), touch: i18n("Joins the edge when touched"),
+            hint: ({ auto: i18n("Joins the edge for maximized windows"), touch: i18n("Joins the edge when touched"),
                 float: i18n("Always a floating pill"), attached: i18n("Always along the whole edge") })[mode.value] ?? ""
             Choice {
                 id: mode

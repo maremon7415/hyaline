@@ -207,7 +207,7 @@ Item {
         property bool dockApps: true
         property bool dockTrash: true
         property bool dockNames: true
-        property string barMode: "auto" // attached to the edge: "auto" while a window is open, "touch" while one touches it, "attached" always, "float" never
+        property string barMode: "auto" // attached to the edge: "auto" under a maximized window, "touch" while one touches it, "attached" always, "float" never
         property int barWidth: 40 // of the floating bar, percent of the screen
         property bool pillDate: true
         property bool pillSeconds: false

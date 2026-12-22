@@ -7,7 +7,7 @@ import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
 
 // Gives the panel that hosts it two shapes: a short floating capsule on the empty desktop, and a full-width
-// strip on the screen edge once a window is open. Plasma's own floating panel does the moving, blur region and
+// strip on the screen edge under a maximized window. Plasma's own floating panel does the moving, blur region and
 // reserved space; this only changes when it attaches and how wide it floats. If Plasma's panel view ever looks
 // different, nothing is found and the panel stays an ordinary floating one.
 Item {
@@ -88,6 +88,7 @@ Item {
         filterByScreen: true
         filterMinimized: true
         filterHidden: true
+        filterNotMaximized: shape.mode === "auto"
         filterByRegion: shape.mode === "touch" ? TaskManager.RegionFilterMode.Intersect : TaskManager.RegionFilterMode.Disabled
         regionGeometry: Qt.rect(screen.x, screen.y, screen.width, (shape.view?.height ?? 0) + 1)
         screenGeometry: screen
