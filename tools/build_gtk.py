@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Generates data/themes/Kaach, the GTK 3 and GTK 4 theme, from the tokens of build_assets.py.
+"""Generates data/themes/Hyaline, the GTK 3 and GTK 4 theme, from the tokens of build_assets.py.
 
 gtk.css is the light look and gtk-dark.css the dark one: GTK takes the second while KDE says a dark colour scheme is in use.
 Only the differences from GTK's own theme are written here; that one is built into GTK and imported.
-themes/Kaach/gtk-4.0/kaach.css is also what ~/.config/gtk-4.0/gtk.css imports for libadwaita, which reads no theme.
+themes/Hyaline/gtk-4.0/hyaline.css is also what ~/.config/gtk-4.0/gtk.css imports for libadwaita, which reads no theme.
 """
 from types import SimpleNamespace
 
@@ -91,7 +91,7 @@ def gtk3(m, name, adwaita, extra=""):
     lights = "\n".join(f"""headerbar button.titlebutton.{light}, .titlebar button.titlebutton.{light} {{ background-image: radial-gradient(circle closest-side, {rgb(c)} 78%, rgba({c},0) 88%); }}
 headerbar button.titlebutton.{light}:active, .titlebar button.titlebutton.{light}:active {{ background-image: radial-gradient(circle closest-side, shade({rgb(c)},.74) 78%, rgba({c},0) 88%); }}"""
                        for light, c in (("minimize", DARK.AMBER), ("maximize", DARK.GREEN), ("close", DARK.RED)))
-    write(f"themes/Kaach/gtk-3.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Adwaita/{adwaita}");
+    write(f"themes/Hyaline/gtk-3.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Adwaita/{adwaita}");
 {named(m)}
 @define-color theme_bg_color {rgb(m.BASE)};
 @define-color theme_fg_color {rgb(m.TEXT)};
@@ -203,8 +203,8 @@ toolbar, .inline-toolbar, searchbar, actionbar > revealer > box {{ background-co
 
 
 def gtk4(m, name, base, extra="", tail=""):
-    write(f"themes/Kaach/gtk-4.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Default/{base}");
-@import url("kaach.css");
+    write(f"themes/Hyaline/gtk-4.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Default/{base}");
+@import url("hyaline.css");
 {extra}window, .background {{ background-color: {rgb(m.BASE)}; color: {rgb(m.TEXT)}; }}
 .view, list, listview, columnview, textview {{ background-color: {rgb(m.VIEW)}; }}
 window.csd {{ border-radius: {R_POPUP}px; }}
@@ -231,7 +231,7 @@ popover.background > contents, popover.menu.background > contents, popover.backg
 row:selected, listview > row:selected, columnview row:selected, gridview > child:selected {{ background-color: {SEL_BG}; color: {SEL_FG}; }}
 {tail}""")
     # A light-only or dark-only app keeps its own colours: each block applies only in its scheme.
-    write("themes/Kaach/gtk-4.0/kaach.css", f"""{HEAD}{named(DARK)}
+    write("themes/Hyaline/gtk-4.0/hyaline.css", f"""{HEAD}{named(DARK)}
 {adwaita("dark", DARK_SKIN)}
 {adwaita("light", LIGHT_SKIN)}
 button {{ border-radius: {R_CTL}px; }}
@@ -248,7 +248,7 @@ popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ background-
 popover.menu separator {{ margin: 5px 10px; }}
 tooltip {{ border-radius: 10px; }}
 
-/* traffic lights: the glyphs appear on all of them together, as in the Kaach titlebar */
+/* traffic lights: the glyphs appear on all of them together, as in the Hyaline titlebar */
 windowcontrols {{ border-spacing: 0; }}
 windowcontrols > button {{ min-width: 21px; min-height: 24px; padding: 0; margin: 0; background: none; box-shadow: none; }}
 windowcontrols > button > image {{ min-width: 13px; min-height: 13px; margin: 0 4px; padding: 0; -gtk-icon-size: 9px; border-radius: 50%; box-shadow: none; color: transparent; background-color: color-mix(in srgb, currentColor 28%, transparent); }}
@@ -284,10 +284,10 @@ notebook > header.top, notebook > header.bottom, notebook > header.left, noteboo
 
 
 if __name__ == "__main__":
-    write("themes/Kaach/index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Kaach\nComment=Liquid glass for GTK apps\n\n"
-          "[X-GNOME-Metatheme]\nGtkTheme=Kaach\nIconTheme=Kaach\nButtonLayout=:minimize,maximize,close\n")
+    write("themes/Hyaline/index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Hyaline\nComment=Liquid glass for GTK apps\n\n"
+          "[X-GNOME-Metatheme]\nGtkTheme=Hyaline\nIconTheme=Hyaline\nButtonLayout=:minimize,maximize,close\n")
     gtk3(LIGHT_SKIN, "gtk.css", "gtk-contained.css", gtk3_light(LIGHT_SKIN))
     gtk3(DARK_SKIN, "gtk-dark.css", "gtk-contained-dark.css")
-    # after kaach.css, whose fallback names are the dark ones
+    # after hyaline.css, whose fallback names are the dark ones
     gtk4(LIGHT_SKIN, "gtk.css", "Default-light.css", named(LIGHT_SKIN), gtk4_flat(LIGHT_SKIN))
     gtk4(DARK_SKIN, "gtk-dark.css", "Default-dark.css", tail=gtk4_flat(DARK_SKIN))

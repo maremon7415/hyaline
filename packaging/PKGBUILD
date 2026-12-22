@@ -1,24 +1,24 @@
-# The engine and the titlebar are compiled by "kaach install", for the KWin of that moment, so the build tools are runtime dependencies.
-pkgname=kaach
+# The engine and the titlebar are compiled by "hyaline install", for the KWin of that moment, so the build tools are runtime dependencies.
+pkgname=hyaline
 pkgver=0.1.0
 pkgrel=1
 pkgdesc="Liquid-glass desktop for KDE Plasma: top bar, control island, dock, titlebars and widgets"
 arch=(any)
-url="https://github.com/maremon7415/kaach"
+url="https://github.com/maremon7415/hyaline"
 license=(GPL-3.0-or-later)
 depends=(gcc make git cmake extra-cmake-modules qt6-tools vulkan-headers
          kwin plasma-workspace plasma-nm plasma-pa powerdevil bluedevil ksystemstats)
 optdepends=("kvantum: glass inside app windows"
             "kde-gtk-config: matching GTK apps"
             "kdeconnect: phone widget")
-install=kaach.install
+install=hyaline.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=(SKIP)
 
 package() {
     cd "$pkgname-$pkgver"
-    install -d "$pkgdir/usr/share/kaach"
-    cp -r --no-preserve=ownership data decoration engine files.sh glass.conf install.sh uninstall.sh "$pkgdir/usr/share/kaach/"
-    install -Dm755 packaging/kaach "$pkgdir/usr/bin/kaach"
-    install -Dm644 README.md -t "$pkgdir/usr/share/doc/kaach"
+    install -d "$pkgdir/usr/share/hyaline"
+    cp -r --no-preserve=ownership data decoration engine files.sh glass.conf install.sh uninstall.sh "$pkgdir/usr/share/hyaline/"
+    install -Dm755 packaging/hyaline "$pkgdir/usr/bin/hyaline"
+    install -Dm644 README.md -t "$pkgdir/usr/share/doc/hyaline"
 }

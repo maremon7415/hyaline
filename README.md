@@ -1,10 +1,10 @@
-# Kaach
+# Hyaline
 
 [![Plasma 6.8+](https://img.shields.io/badge/KDE%20Plasma-6.8%2B-1d99f3)](#will-it-work-on-my-computer)
 [![Wayland](https://img.shields.io/badge/session-Wayland-ffbc00)](#will-it-work-on-my-computer)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ccf6d)](LICENSE)
 
-A liquid-glass desktop for KDE Plasma 6.8 and newer on Wayland, with a macOS-like layout: a top bar, a control island in its centre, a floating dock, traffic-light titlebars and glass widgets. "Kaach" is Bangla for glass.
+A liquid-glass desktop for KDE Plasma 6.8 and newer on Wayland, with a macOS-like layout: a top bar, a control island in its centre, a floating dock, traffic-light titlebars and glass widgets. "Hyaline" (HI-uh-lin) means "like glass", from the Greek word for glass.
 
 ![Desktop with widgets](docs/desktop.webp)
 ![The light look](docs/desktop-light.webp)
@@ -21,14 +21,14 @@ Everything installs into your home folder. No root access is needed, and one scr
 **Quick start** (the [packages it needs](#requirements) first):
 
 ```sh
-git clone https://github.com/maremon7415/kaach.git
-cd kaach
+git clone https://github.com/maremon7415/hyaline.git
+cd hyaline
 ./install.sh
 ```
 
 Then log out and back in. To go back: `./uninstall.sh`.
 
-> Kaach 0.1 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/kaach/issues) what breaks on yours.
+> Hyaline 0.1 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/hyaline/issues) what breaks on yours.
 
 ## What you get
 
@@ -51,7 +51,7 @@ Then log out and back in. To go back: `./uninstall.sh`.
   - Clock with seconds, weather, calendar with holidays, system monitor, and batteries of the laptop, mouse, headphones and phone
   - Media player, to-do list and notes, photos, and your phone through KDE Connect: battery, ring, clipboard and files
   - For developers: git state of your projects, open ports and containers, and a commit heatmap
-- **Icons and pointers**: Kaach's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
+- **Icons and pointers**: Hyaline's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
 - **Window motion**: windows open with a soft overshoot and close quickly.
 - **Dark and light**: two complete looks with their own colours, glass and wallpaper. Pick one, or *Auto* to go light by day and dark at night. The light and dark tiles in System Settings switch to them as well.
 
@@ -60,7 +60,7 @@ Then log out and back in. To go back: `./uninstall.sh`.
 
 ### Make it yours
 
-Open the system menu at the left of the bar and choose *Customize Kaach*. Every change shows at once:
+Open the system menu at the left of the bar and choose *Customize Hyaline*. Every change shows at once:
 
 | Page | What you can change |
 | --- | --- |
@@ -71,7 +71,7 @@ Open the system menu at the left of the bar and choose *Customize Kaach*. Every 
 | Motion | speed, how windows open, water effects |
 | Desktop widgets | which ones, and on which screen |
 
-![Customize Kaach](docs/customize.webp)
+![Customize Hyaline](docs/customize.webp)
 
 ## Will it work on my computer?
 
@@ -79,7 +79,7 @@ Open the system menu at the left of the bar and choose *Customize Kaach*. Every 
 | --- | --- |
 | KDE Plasma 6.8 or newer, Wayland | Yes |
 | KDE Plasma on X11, or older than 6.8 | No. The installer stops before it changes anything |
-| GNOME, Hyprland, Sway, Cinnamon, Xfce, COSMIC | No. Kaach is made of plugins for Plasma and KWin |
+| GNOME, Hyprland, Sway, Cinnamon, Xfce, COSMIC | No. Hyaline is made of plugins for Plasma and KWin |
 
 | Your system | |
 | --- | --- |
@@ -103,7 +103,7 @@ sudo pacman -S --needed base-devel git cmake extra-cmake-modules qt6-tools vulka
     kwin plasma-workspace plasma-nm plasma-pa powerdevil bluedevil ksystemstats kvantum
 ```
 
-Fedora (based on the engine's own list; Kaach has not been tested on Fedora yet):
+Fedora (based on the engine's own list; Hyaline has not been tested on Fedora yet):
 
 ```sh
 sudo dnf install git cmake make gcc-c++ extra-cmake-modules vulkan-headers \
@@ -114,26 +114,26 @@ sudo dnf install git cmake make gcc-c++ extra-cmake-modules vulkan-headers \
     kf6-knotifications-devel kf6-kwindowsystem-devel libepoxy-devel libdrm-devel wayland-devel kvantum
 ```
 
-For macOS-style app icons, install the MacTahoe or WhiteSur icon theme. Kaach uses them if they are there, and otherwise Papirus or Breeze.
+For macOS-style app icons, install the MacTahoe or WhiteSur icon theme. Hyaline uses them if they are there, and otherwise Papirus or Breeze.
 
 ## Install
 
-Clone or [download](https://github.com/maremon7415/kaach/releases) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
+Clone or [download](https://github.com/maremon7415/hyaline/releases) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
 
 Log out and back in when it finishes. The glass and the titlebars only start with a new session.
 
 ### What it changes
 
 - Your panels are replaced by the top bar and the dock.
-- The colours, Plasma theme, icons, mouse pointers, wallpaper, titlebar style and some window effects are switched to Kaach.
+- The colours, Plasma theme, icons, mouse pointers, wallpaper, titlebar style and some window effects are switched to Hyaline.
 - KWin's own blur is switched off, because the engine replaces it.
 - Your pinned apps move to the new dock. The Meta+1 to Meta+9 shortcuts for taskbar apps stop working, because they belong to the stock task manager.
-- The Qt widget style is switched to Kvantum, the GTK theme to Kaach, and Konsole gets a Kaach profile if you had not picked one.
+- The Qt widget style is switched to Kvantum, the GTK theme to Hyaline, and Konsole gets a Hyaline profile if you had not picked one.
 - Glass widgets are added to the desktop. Widgets you already had stay.
 - The stock system tray and its notification popups are replaced by the tray and the island.
-- A small script, `~/.config/plasma-workspace/env/kaach.sh`, tells KWin where to find the engine and the titlebar.
+- A small script, `~/.config/plasma-workspace/env/hyaline.sh`, tells KWin where to find the engine and the titlebar.
 
-Before any of this, the settings files listed in `files.sh` are saved in `~/.local/share/kaach/backup`.
+Before any of this, the settings files listed in `files.sh` are saved in `~/.local/share/hyaline/backup`.
 
 ## Go back
 
@@ -141,32 +141,32 @@ Before any of this, the settings files listed in `files.sh` are saved in `~/.loc
 ./uninstall.sh
 ```
 
-This removes Kaach and restores the saved settings files. Changes you made to those same settings **after** installing Kaach are lost, for example new panels, virtual desktops or theme choices. If you deleted the repository, download it again; the backup is in your home folder, not in the repository.
+This removes Hyaline and restores the saved settings files. Changes you made to those same settings **after** installing Hyaline are lost, for example new panels, virtual desktops or theme choices. If you deleted the repository, download it again; the backup is in your home folder, not in the repository.
 
-Your to-do list, weather city and the choices you made for the dock, bar and widgets stay in `~/.config/kaachrc`, and the text of note widgets in `~/.config/kaach-notesrc`. Delete those files if you do not want them.
+Your to-do list, weather city and the choices you made for the dock, bar and widgets stay in `~/.config/hyalinerc`, and the text of note widgets in `~/.config/hyaline-notesrc`. Delete those files if you do not want them.
 
 ## After a Plasma update
 
 Run `./install.sh` again, then log out and back in.
 
-The engine and titlebar work only with the KWin version they were built for. After an update Kaach leaves them out, so you can still log in. Until you rerun the script you get the default titlebars and no blur.
+The engine and titlebar work only with the KWin version they were built for. After an update Hyaline leaves them out, so you can still log in. Until you rerun the script you get the default titlebars and no blur.
 
-Rerunning keeps your panels, pinned apps, wallpaper and theme choices, and never overwrites the original backup. To get the default Kaach layout again, uninstall and install.
+Rerunning keeps your panels, pinned apps, wallpaper and theme choices, and never overwrites the original backup. To get the default Hyaline layout again, uninstall and install.
 
 ## Troubleshooting
 
 | What you see | What to do |
 | --- | --- |
 | No blur, and the old titlebars | Log out and back in. After a Plasma update, run `./install.sh` again first |
-| The installer says a tool is missing, or the build fails | Install the [packages](#requirements). The full log is `~/.cache/kaach/build.log` |
-| Window buttons on the wrong side in Chrome, Electron or GTK apps | Restart the app. The side is set in *Customize Kaach*, page Windows |
+| The installer says a tool is missing, or the build fails | Install the [packages](#requirements). The full log is `~/.cache/hyaline/build.log` |
+| Window buttons on the wrong side in Chrome, Electron or GTK apps | Restart the app. The side is set in *Customize Hyaline*, page Windows |
 | A panel or widget is missing or looks broken | `systemctl --user restart plasma-plasmashell` |
-| The desktop is slow | Lower *Blur* and *Edge bending*. A video wallpaper costs more than all of Kaach |
+| The desktop is slow | Lower *Blur* and *Edge bending*. A video wallpaper costs more than all of Hyaline |
 | You want your old desktop back | `./uninstall.sh`. If you cannot log in to Plasma, run it in a text console (Ctrl+Alt+F3) |
 
 ## Tuning
 
-Most things are in *Customize Kaach*. For the rest:
+Most things are in *Customize Hyaline*. For the rest:
 
 - **Glass**: `glass.conf` holds the values a first install starts with. Later, change the same keys in `~/.config/kwinrc`, group `Effect-blurplus`.
 - **Colours and shapes**: edit the design tokens at the top of `tools/build_assets.py`, run it and the other `tools/build_*.py` scripts, then run `./install.sh`. They need Python, `rsvg-convert`, ImageMagick and Qt's `qsb`.
@@ -174,13 +174,13 @@ Most things are in *Customize Kaach*. For the rest:
 
 ## Contributing
 
-Bug reports and pull requests are welcome. For a bug, say which distribution, Plasma version and graphics chip you have; the [form](https://github.com/maremon7415/kaach/issues/new/choose) asks for it.
+Bug reports and pull requests are welcome. For a bug, say which distribution, Plasma version and graphics chip you have; the [form](https://github.com/maremon7415/hyaline/issues/new/choose) asks for it.
 
-Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh data/kaach/*.sh` before you send a change. Most of the desktop is QML in `data/plasma/plasmoids`, with the shared parts in `data/kaach/kit`: copy a changed file to the same place in `~/.local/share` and restart plasmashell to try it.
+Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh data/hyaline/*.sh` before you send a change. Most of the desktop is QML in `data/plasma/plasmoids`, with the shared parts in `data/hyaline/kit`: copy a changed file to the same place in `~/.local/share` and restart plasmashell to try it.
 
 ## Privacy
 
-Kaach has no telemetry and no account.
+Hyaline has no telemetry and no account.
 
 - **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
 - **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
@@ -196,7 +196,7 @@ These are design choices, not benchmark results:
 - All windows share two shadow images, one for the active window and one for the rest.
 - Weather is fetched once for all widgets, at most every 20 minutes.
 
-If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize Kaach*. A video wallpaper is the most expensive thing you can add: on the test laptop plasmashell used about 2 % of one core with a picture and about half a core with a 60 fps video.
+If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize Hyaline*. A video wallpaper is the most expensive thing you can add: on the test laptop plasmashell used about 2 % of one core with a picture and about half a core with a 60 fps video.
 
 ## Known limits
 
@@ -214,4 +214,4 @@ If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize K
 
 GPL-3.0, see [LICENSE](LICENSE). The glass engine is by [4v3ngR](https://github.com/4v3ngR/kwin-effects-glass) and is also GPL-3.0. It is downloaded and built on your computer with the small patch in `engine/`, not included here.
 
-Kaach is an independent project. It is not affiliated with or endorsed by Apple, and it contains no Apple artwork.
+Hyaline is an independent project. It is not affiliated with or endorsed by Apple, and it contains no Apple artwork.

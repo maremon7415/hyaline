@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.media",
+        "Name": "Hyaline Media",
+        "Description": "What is playing, in the colors of its cover",
+        "Icon": "applications-multimedia",
+        "Category": "Multimedia",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

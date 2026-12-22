@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.island",
+        "Name": "Hyaline Island",
+        "Description": "Clock pill that opens the control center",
+        "Icon": "hyaline-logo-symbolic",
+        "Category": "System Information",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

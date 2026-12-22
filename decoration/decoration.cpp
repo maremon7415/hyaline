@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Kaach window decoration: translucent titlebar, traffic lights, rounded client corners.
+// Hyaline window decoration: translucent titlebar, traffic lights, rounded client corners.
 
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
@@ -26,14 +26,14 @@ constexpr qreal ButtonSize = 13;
 constexpr qreal ButtonGap = 8;
 constexpr qreal SideMargin = 14;
 
-// What "Customize Kaach" can change. KWin has already reread the file when it asks for a reconfigure.
+// What "Customize Hyaline" can change. KWin has already reread the file when it asks for a reconfigure.
 struct Look {
     qreal radius;
     qreal opacity; // the window tint of the Kvantum theme, so titlebar and window are one pane
 
     static Look read()
     {
-        const KConfigGroup group = KSharedConfig::openConfig(QStringLiteral("kwinrc"))->group(QStringLiteral("org.kaach.decoration"));
+        const KConfigGroup group = KSharedConfig::openConfig(QStringLiteral("kwinrc"))->group(QStringLiteral("org.hyaline.decoration"));
         return {std::clamp(group.readEntry("Radius", 18.0), 0.0, 24.0), std::clamp(group.readEntry("Opacity", 0.64), 0.2, 1.0)};
     }
 };
@@ -90,11 +90,11 @@ std::shared_ptr<DecorationShadow> sharedShadow(bool active, qreal radius)
 }
 }
 
-class KaachDecoration : public Decoration
+class HyalineDecoration : public Decoration
 {
     Q_OBJECT
 public:
-    explicit KaachDecoration(QObject *parent = nullptr, const QVariantList &args = {})
+    explicit HyalineDecoration(QObject *parent = nullptr, const QVariantList &args = {})
         : Decoration(parent, args)
     {
     }
@@ -114,11 +114,11 @@ private:
     std::shared_ptr<DecorationShadow> m_shadows[2]; // keeps both alive, so a focus change never redraws one
 };
 
-class KaachButton : public DecorationButton
+class HyalineButton : public DecorationButton
 {
     Q_OBJECT
 public:
-    KaachButton(DecorationButtonType type, KaachDecoration *decoration, QObject *parent)
+    HyalineButton(DecorationButtonType type, HyalineDecoration *decoration, QObject *parent)
         : DecorationButton(type, decoration, parent)
         , m_decoration(decoration)
     {
@@ -147,7 +147,7 @@ public:
         case DecorationButtonType::Maximize:
         case DecorationButtonType::KeepAbove:
         case DecorationButtonType::OnAllDesktops:
-            return new KaachButton(type, static_cast<KaachDecoration *>(decoration), parent);
+            return new HyalineButton(type, static_cast<HyalineDecoration *>(decoration), parent);
         default:
             return nullptr;
         }
@@ -222,18 +222,18 @@ private:
         }
     }
 
-    KaachDecoration *m_decoration;
+    HyalineDecoration *m_decoration;
 };
 
-bool KaachDecoration::init()
+bool HyalineDecoration::init()
 {
-    m_left = new DecorationButtonGroup(DecorationButtonGroup::Position::Left, this, &KaachButton::create);
-    m_right = new DecorationButtonGroup(DecorationButtonGroup::Position::Right, this, &KaachButton::create);
+    m_left = new DecorationButtonGroup(DecorationButtonGroup::Position::Left, this, &HyalineButton::create);
+    m_right = new DecorationButtonGroup(DecorationButtonGroup::Position::Right, this, &HyalineButton::create);
 
     const auto *w = window();
-    connect(w, &DecoratedWindow::sizeChanged, this, &KaachDecoration::relayout);
-    connect(w, &DecoratedWindow::maximizedChanged, this, &KaachDecoration::relayout);
-    connect(w, &DecoratedWindow::nextScaleChanged, this, &KaachDecoration::relayout);
+    connect(w, &DecoratedWindow::sizeChanged, this, &HyalineDecoration::relayout);
+    connect(w, &DecoratedWindow::maximizedChanged, this, &HyalineDecoration::relayout);
+    connect(w, &DecoratedWindow::nextScaleChanged, this, &HyalineDecoration::relayout);
     connect(w, &DecoratedWindow::captionChanged, this, [this] {
         update(titleBar());
     });
@@ -244,22 +244,22 @@ bool KaachDecoration::init()
         refreshShadow();
         update();
     });
-    connect(settings().get(), &DecorationSettings::reconfigured, this, &KaachDecoration::applyLook);
-    connect(settings().get(), &DecorationSettings::decorationButtonsLeftChanged, this, &KaachDecoration::relayout, Qt::QueuedConnection);
-    connect(settings().get(), &DecorationSettings::decorationButtonsRightChanged, this, &KaachDecoration::relayout, Qt::QueuedConnection);
+    connect(settings().get(), &DecorationSettings::reconfigured, this, &HyalineDecoration::applyLook);
+    connect(settings().get(), &DecorationSettings::decorationButtonsLeftChanged, this, &HyalineDecoration::relayout, Qt::QueuedConnection);
+    connect(settings().get(), &DecorationSettings::decorationButtonsRightChanged, this, &HyalineDecoration::relayout, Qt::QueuedConnection);
 
     // Buttons come and go with these; the right group has to be moved back to the edge.
     // Queued, so the buttons have reacted first.
-    connect(w, &DecoratedWindow::closeableChanged, this, &KaachDecoration::relayout, Qt::QueuedConnection);
-    connect(w, &DecoratedWindow::minimizeableChanged, this, &KaachDecoration::relayout, Qt::QueuedConnection);
-    connect(w, &DecoratedWindow::maximizeableChanged, this, &KaachDecoration::relayout, Qt::QueuedConnection);
+    connect(w, &DecoratedWindow::closeableChanged, this, &HyalineDecoration::relayout, Qt::QueuedConnection);
+    connect(w, &DecoratedWindow::minimizeableChanged, this, &HyalineDecoration::relayout, Qt::QueuedConnection);
+    connect(w, &DecoratedWindow::maximizeableChanged, this, &HyalineDecoration::relayout, Qt::QueuedConnection);
 
     setOpaque(false);
     applyLook();
     return true;
 }
 
-void KaachDecoration::applyLook()
+void HyalineDecoration::applyLook()
 {
     m_look = Look::read();
     m_shadows[false] = sharedShadow(false, m_look.radius);
@@ -268,12 +268,12 @@ void KaachDecoration::applyLook()
     refreshShadow();
 }
 
-void KaachDecoration::refreshShadow()
+void HyalineDecoration::refreshShadow()
 {
     setShadow(m_shadows[window()->isActive()]);
 }
 
-bool KaachDecoration::buttonsHovered() const
+bool HyalineDecoration::buttonsHovered() const
 {
     for (const auto *group : {m_left, m_right}) {
         const auto buttons = group->buttons();
@@ -286,7 +286,7 @@ bool KaachDecoration::buttonsHovered() const
     return false;
 }
 
-void KaachDecoration::relayout()
+void HyalineDecoration::relayout()
 {
     const auto *w = window();
     const bool maximized = w->isMaximized();
@@ -316,7 +316,7 @@ void KaachDecoration::relayout()
     update();
 }
 
-void KaachDecoration::paint(QPainter *painter, const QRectF &repaintArea)
+void HyalineDecoration::paint(QPainter *painter, const QRectF &repaintArea)
 {
     const auto *w = window();
     const bool active = w->isActive();
@@ -347,6 +347,6 @@ void KaachDecoration::paint(QPainter *painter, const QRectF &repaintArea)
     m_right->paint(painter, repaintArea);
 }
 
-K_PLUGIN_FACTORY_WITH_JSON(KaachDecorationFactory, "metadata.json", registerPlugin<KaachDecoration>();)
+K_PLUGIN_FACTORY_WITH_JSON(HyalineDecorationFactory, "metadata.json", registerPlugin<HyalineDecoration>();)
 
 #include "decoration.moc"

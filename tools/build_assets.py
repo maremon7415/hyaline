@@ -144,7 +144,7 @@ GLYPHS = {
 
 def glyphs():
     for name, body in GLYPHS.items():
-        write(f"icons/hicolor/scalable/actions/kaach-{name}-symbolic.svg",
+        write(f"icons/hicolor/scalable/actions/hyaline-{name}-symbolic.svg",
               '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" '
               'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
               f'color="#fff">{body}</svg>\n')
@@ -158,8 +158,8 @@ def trash():
     paper = '<path d="M18 17l4-9 9 3 6-6 9 12z" fill="#fff"/><path d="M24 17l7-6 4 6z" fill="#cfdcf5"/>'
     head = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">'
             '<stop offset="0" stop-color="#dfe9ff" stop-opacity=".62"/><stop offset="1" stop-color="#8fa6d6" stop-opacity=".62"/></linearGradient></defs>')
-    write("icons/Kaach/places/scalable/user-trash.svg", f"{head}{can}{ribs}{lid}</svg>\n")
-    write("icons/Kaach/places/scalable/user-trash-full.svg", f"{head}{paper}{can}{ribs}</svg>\n")
+    write("icons/Hyaline/places/scalable/user-trash.svg", f"{head}{can}{ribs}{lid}</svg>\n")
+    write("icons/Hyaline/places/scalable/user-trash-full.svg", f"{head}{paper}{can}{ribs}</svg>\n")
 
 
 # --- Plasma FrameSvg ----------------------------------------------------------
@@ -171,7 +171,7 @@ def css(t):
 
 class Sheet:
     """Collects FrameSvg elements, laid out left to right so nothing overlaps."""
-    theme = "Kaach"
+    theme = "Hyaline"
     tokens = DARK
 
     def __init__(self):
@@ -295,15 +295,15 @@ def tabbar():
     s.save("widgets/tabbar.svg")
 
 
-# Glass looks offered in "Customize Kaach": dock, popup, widget and tooltip tint, then the top bar's shade.
-# App windows get theirs from kaach/look.sh, the titlebar from the same place.
+# Glass looks offered in "Customize Hyaline": dock, popup, widget and tooltip tint, then the top bar's shade.
+# App windows get theirs from hyaline/look.sh, the titlebar from the same place.
 # The light ones are denser: dark text over somebody's dark window needs more milk than white text needs smoke.
-LOOKS = {"Kaach": (DARK, .30, .38, .60, .55, .30),
-         "KaachClear": (DARK, .14, .20, .42, .42, .12),
-         "KaachTinted": (DARK, .58, .70, .82, .80, .56),
-         "KaachLight": (LIGHT, .38, .58, .68, .74, .46),
-         "KaachLightClear": (LIGHT, .22, .40, .52, .60, .30),
-         "KaachLightTinted": (LIGHT, .62, .80, .86, .88, .70)}
+LOOKS = {"Hyaline": (DARK, .30, .38, .60, .55, .30),
+         "HyalineClear": (DARK, .14, .20, .42, .42, .12),
+         "HyalineTinted": (DARK, .58, .70, .82, .80, .56),
+         "HyalineLight": (LIGHT, .38, .58, .68, .74, .46),
+         "HyalineLightClear": (LIGHT, .22, .40, .52, .60, .30),
+         "HyalineLightTinted": (LIGHT, .62, .80, .86, .88, .70)}
 
 
 def plasma_theme(name, tokens, dock, sheet, card, tip, shade):
@@ -337,7 +337,7 @@ def foregrounds(t):
 def colours(name, t):
     sets = {"Window": (t.BASE, t.VIEW), "View": (t.VIEW, t.VIEW2), "Button": (t.RAISED, t.RAISED2), "Tooltip": (t.VIEW, t.BASE),
             "Complementary": (t.BASE, t.VIEW), "Header": (t.BASE, t.VIEW), "Selection": ("41,113,212", "52,130,232")}
-    out = [f"[General]\nColorScheme={name}\nName={name.replace('Kaach', 'Kaach ')}\nshadeSortColumn=true\n",
+    out = [f"[General]\nColorScheme={name}\nName={name.replace('Hyaline', 'Hyaline ')}\nshadeSortColumn=true\n",
            "[KDE]\ncontrast=2\n",
            f"[WM]\nactiveBackground={t.BASE}\nactiveBlend={t.TEXT}\nactiveForeground={t.TEXT}\n"
            f"inactiveBackground={t.BASE}\ninactiveBlend={t.MUTED}\ninactiveForeground={t.MUTED}\n"]
@@ -374,15 +374,15 @@ def wallpaper(folder, sky, shade, depth, sheets):
                  f'<path d="{d}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}"><defs>{grads}</defs>'
            f'<rect width="{w}" height="{h}" fill="{sky}"/>{body}</svg>')
-    out = DATA / f"wallpapers/Kaach/contents/{folder}/2560x1440.jpg"
+    out = DATA / f"wallpapers/Hyaline/contents/{folder}/2560x1440.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", suffix=".svg") as f:
         f.write(svg)
         f.flush()
         png = subprocess.run(["rsvg-convert", f.name], check=True, capture_output=True).stdout
     subprocess.run(["magick", "png:-", "-seed", "1", "-attenuate", ".12", "+noise", "Gaussian", "-quality", "92", str(out)], input=png, check=True)
-    write("wallpapers/Kaach/metadata.json", json.dumps({"KPlugin": {"Id": "Kaach", "Name": "Kaach", "License": "CC-BY-SA-4.0",
-                                                                    "Authors": [{"Name": "Kaach contributors"}]}}, indent=4) + "\n")
+    write("wallpapers/Hyaline/metadata.json", json.dumps({"KPlugin": {"Id": "Hyaline", "Name": "Hyaline", "License": "CC-BY-SA-4.0",
+                                                                    "Authors": [{"Name": "Hyaline contributors"}]}}, indent=4) + "\n")
 
 
 def launcher():
@@ -391,13 +391,13 @@ def launcher():
     dots = "".join(f'<rect x="{13.5 + 13.5 * (i % 3)}" y="{13.5 + 13.5 * (i // 3)}" width="10" height="10" rx="3.600" fill="{c}"/>'
                    f'<rect x="{15.5 + 13.5 * (i % 3)}" y="{14.6 + 13.5 * (i // 3)}" width="6" height="2.400" rx="1.200" fill="#fff" fill-opacity=".55"/>'
                    for i, c in enumerate(colours))
-    write("icons/hicolor/scalable/apps/kaach-apps.svg",
+    write("icons/hicolor/scalable/apps/hyaline-apps.svg",
           '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
           '<stop offset="0" stop-color="#fbfdff"/><stop offset="1" stop-color="#ccd8ee"/></linearGradient></defs>'
           '<rect x="4" y="4" width="56" height="56" rx="13.500" fill="url(#g)"/>'
           f'<rect x="4.600" y="4.600" width="54.800" height="54.800" rx="13" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.200"/>{dots}</svg>\n')
-    # and the icon of "Customize Kaach": a drop holding the accent colours
-    write("icons/hicolor/scalable/apps/kaach-customize.svg",
+    # and the icon of "Customize Hyaline": a drop holding the accent colours
+    write("icons/hicolor/scalable/apps/hyaline-customize.svg",
           '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
           '<stop offset="0" stop-color="#4f9dff"/><stop offset=".5" stop-color="#8d6bff"/><stop offset="1" stop-color="#ff6bb0"/></linearGradient>'
           '<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></linearGradient></defs>'
@@ -409,7 +409,7 @@ def launcher():
 
 def shaders():
     qsb = shutil.which("qsb") or "/usr/lib/qt6/bin/qsb"
-    out = DATA / "kaach/kit"
+    out = DATA / "hyaline/kit"
     out.mkdir(parents=True, exist_ok=True)
     for src in (DATA.parent / "shaders").glob("*.frag"):
         subprocess.run([qsb, "--glsl", "100 es,120,150,300 es", "-o", str(out / f"{src.name}.qsb"), str(src)], check=True)
@@ -421,8 +421,8 @@ if __name__ == "__main__":
     trash()
     for look in LOOKS.items():
         plasma_theme(look[0], *look[1])
-    colours("KaachDark", DARK)
-    colours("KaachLight", LIGHT)
+    colours("HyalineDark", DARK)
+    colours("HyalineLight", LIGHT)
     shaders()
     # back to front: left, middle, right colour. Plasma shows "images_dark" while the colour scheme is dark.
     wallpaper("images_dark", "#141c52", "#0a0f2c", .45, [

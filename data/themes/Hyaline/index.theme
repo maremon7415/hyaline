@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Hyaline
+Comment=Liquid glass for GTK apps
+
+[X-GNOME-Metatheme]
+GtkTheme=Hyaline
+IconTheme=Hyaline
+ButtonLayout=:minimize,maximize,close

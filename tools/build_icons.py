@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the Kaach icon theme in data/icons/Kaach. Every drawing here is our own.
+"""Generates the Hyaline icon theme in data/icons/Hyaline. Every drawing here is our own.
 
 Four families share one light (from above) and one white glass gradient:
   plate()  apps and settings: a squircle with a bold symbol
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from build_assets import GLYPHS, p
 
-OUT = Path(__file__).resolve().parent.parent / "data/icons/Kaach"
+OUT = Path(__file__).resolve().parent.parent / "data/icons/Hyaline"
 BREEZE = Path("/usr/share/icons/breeze")
 KEEP = {"user-trash", "user-trash-full"}  # drawn by build_assets.py
 FILES = {}  # "apps/kate" -> svg
@@ -636,8 +636,8 @@ if __name__ == "__main__":
         f = OUT / f"{name.replace('/', '/scalable/')}.svg{'z' if line_art else ''}"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(gzip.compress(art.encode(), mtime=0) if line_art else art.encode())
-    index("Kaach", "MacTahoe-dark,WhiteSur-dark,Papirus-Dark,breeze-dark")
+    index("Hyaline", "MacTahoe-dark,WhiteSur-dark,Papirus-Dark,breeze-dark")
     # The same drawings; only the packs behind it differ, so there is no second copy of the files.
-    index("Kaach Light", "MacTahoe-light,WhiteSur-light,Papirus-Light,breeze", "../Kaach/")
+    index("Hyaline Light", "MacTahoe-light,WhiteSur-light,Papirus-Light,breeze", "../Hyaline/")
     check()
     print(f"{len(set(FILES.values()))} drawings, {len(FILES)} names, {sum(f.stat().st_size for f in OUT.rglob("*.svg*")) // 1024} KB")

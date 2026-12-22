@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.tray",
+        "Name": "Hyaline Tray",
+        "Description": "Icons of running apps with glass menus, clipboard history and removable drives",
+        "Icon": "hyaline-logo-symbolic",
+        "Category": "System Information",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

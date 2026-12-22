@@ -1,5 +1,5 @@
 name: Something is broken
-description: A part of Kaach does not work or looks wrong
+description: A part of Hyaline does not work or looks wrong
 labels: [bug]
 body:
   - type: textarea
@@ -31,5 +31,5 @@ body:
     id: log
     attributes:
       label: Messages
-      description: "Output of: journalctl --user -b -u plasma-plasmashell | grep -i kaach. For a failed install, the end of ~/.cache/kaach/build.log."
+      description: "Output of: journalctl --user -b -u plasma-plasmashell | grep -i hyaline. For a failed install, the end of ~/.cache/hyaline/build.log."
       render: text

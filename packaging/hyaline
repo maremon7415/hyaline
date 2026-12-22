@@ -1,0 +1,6 @@
+#!/bin/sh
+# Command of the distribution package. Hyaline itself always lives in the home folder of each user.
+case $1 in
+install | uninstall) command=$1; shift; exec "/usr/share/hyaline/$command.sh" "$@" ;;
+*) echo "usage: hyaline install | uninstall" >&2; exit 2 ;;
+esac

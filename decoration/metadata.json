@@ -1,14 +1,14 @@
 {
     "KPlugin": {
-        "Id": "org.kaach.decoration",
-        "Name": "Kaach",
+        "Id": "org.hyaline.decoration",
+        "Name": "Hyaline",
         "Description": "Glass titlebar with traffic-light buttons",
         "License": "GPL-3.0-or-later",
         "Version": "0.1.0"
     },
     "org.kde.kdecoration3": {
         "blur": true,
-        "defaultTheme": "Kaach",
+        "defaultTheme": "Hyaline",
         "recommendedBorderSize": "None"
     }
 }

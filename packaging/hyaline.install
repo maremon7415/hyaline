@@ -1,0 +1,9 @@
+post_install() {
+    echo "Hyaline: run 'hyaline install' as your own user inside Plasma, then log out and back in."
+}
+post_upgrade() {
+    echo "Hyaline: run 'hyaline install' again, then log out and back in."
+}
+pre_remove() {
+    echo "Hyaline: this removes only the package. Run 'hyaline uninstall' first to get your old desktop back."
+}

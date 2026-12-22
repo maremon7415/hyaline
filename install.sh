@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and installs Kaach for the current user. No root, nothing outside your home directory.
+# Builds and installs Hyaline for the current user. No root, nothing outside your home directory.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -7,9 +7,9 @@ ENGINE_REPO=https://github.com/4v3ngR/kwin-effects-glass.git
 ENGINE_COMMIT=a589608d036b3742b3cbae1632428419ededadb3
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
-KAACH=$DATA/kaach
-BACKUP=$KAACH/backup
-BUILD=${XDG_CACHE_HOME:-$HOME/.cache}/kaach
+HYALINE=$DATA/hyaline
+BACKUP=$HYALINE/backup
+BUILD=${XDG_CACHE_HOME:-$HOME/.cache}/hyaline
 # shellcheck source=files.sh
 source ./files.sh
 
@@ -23,17 +23,20 @@ for tool in git cmake make g++ kwin_wayland plasmashell plasma-apply-lookandfeel
 done
 version=$(plasmashell --version | grep -oE '[0-9]+\.[0-9]+' | head -1)
 [ "$(printf '6.8\n%s\n' "$version" | sort -V | head -1)" = 6.8 ] || die "Plasma 6.8 or newer is required, found $version"
-[ "${XDG_SESSION_TYPE:-wayland}" = wayland ] || die "Kaach needs the Wayland session"
-[[ $(gdbus call --session --dest org.freedesktop.DBus --object-path / --method org.freedesktop.DBus.NameHasOwner org.kde.plasmashell 2>/dev/null) == *true* ]] ||
-    die "plasmashell is not running. Run this from a terminal inside your Plasma session"
+[ "${XDG_SESSION_TYPE:-wayland}" = wayland ] || die "Hyaline needs the Wayland session"
+shell_running() {
+    [[ $(gdbus call --session --dest org.freedesktop.DBus --object-path / --method org.freedesktop.DBus.NameHasOwner org.kde.plasmashell 2>/dev/null) == *true* ]]
+}
+shell_running || die "plasmashell is not running. Run this from a terminal inside your Plasma session"
 
 # ---- build ----
 say "Building the glass engine and titlebar"
+[ -e "$BUILD" ] || [ ! -d "${BUILD%/*}/kaach" ] || mv "${BUILD%/*}/kaach" "$BUILD" # the old name of Hyaline
 mkdir -p "$BUILD"
 git init --quiet "$BUILD/engine"
 # By commit, so it still works if the branch upstream is rewritten.
 git -C "$BUILD/engine" cat-file -e "$ENGINE_COMMIT^{tree}" 2>/dev/null ||
-    git -C "$BUILD/engine" fetch --quiet --depth 1 "${KAACH_ENGINE_SRC:-$ENGINE_REPO}" "$ENGINE_COMMIT" || die "could not download the glass engine"
+    git -C "$BUILD/engine" fetch --quiet --depth 1 "${HYALINE_ENGINE_SRC:-$ENGINE_REPO}" "$ENGINE_COMMIT" || die "could not download the glass engine"
 git -C "$BUILD/engine" checkout --quiet --force --detach "$ENGINE_COMMIT"
 git -C "$BUILD/engine" apply "$PWD/engine/bar-colour.patch"
 # A build made against another KWin must not be reused.
@@ -54,6 +57,31 @@ vulkan=()
 }
 [ -f "$BUILD/stage/plugins/kwin/effects/plugins/glass.so" ] || die "the engine built without its plugin, see $BUILD/build.log"
 
+# ---- 0.1 was called Kaach: take over its backup, layout and choices ----
+if [ -f "$DATA/kaach/manifest" ] && [ ! -e "$HYALINE" ]; then
+    say "Renaming your Kaach setup to Hyaline"
+    trap 'shell_running || (setsid kstart plasmashell >/dev/null 2>&1 &)' EXIT
+    kquitapp6 plasmashell >/dev/null 2>&1 || true # it writes its layout on exit
+    for _ in $(seq 50); do
+        shell_running || break
+        sleep 0.2
+    done
+    ! shell_running || die "plasmashell did not quit, nothing was changed. Try again"
+    for f in kaachrc kaach-notesrc; do
+        [ ! -f "$CONFIG/$f" ] || mv "$CONFIG/$f" "$CONFIG/${f/kaach/hyaline}"
+    done
+    # Names only, never a folder of the user that happens to be called the same.
+    for f in "${CONFIG_FILES[@]/#/$CONFIG/}" "$CONFIG/hyalinerc" ~/.gtkrc-2.0; do
+        [ ! -e "$f" ] || find -L "$f" -type f -exec sed -i --follow-symlinks -E \
+            -e 's/org\.kaach\./org.hyaline./g; s/kaach_motion/hyaline_motion/g; s#/gtk-4\.0/kaach\.css#/gtk-4.0/hyaline.css#g' \
+            -e 's#/(wallpapers|themes)/Kaach#/\1/Hyaline#g; s#(^|[^/[:alnum:]_])Kaach#\1Hyaline#g' {} +
+    done
+    rm -rf "$CONFIG/Kvantum/Kaach"
+    rm -f "$CONFIG/plasma-workspace/env/kaach.sh"
+    [ ! -L ~/.icons/Kaach-cursors ] || rm ~/.icons/Kaach-cursors
+    mv "$DATA/kaach" "$HYALINE" # last: from here on this is an update of Hyaline
+fi
+
 # ---- back up each file once; a reinstall must not replace the original ----
 [ -s "$BACKUP/.saved" ] || say "Backing up your current desktop settings"
 mkdir -p "$BACKUP"
@@ -66,32 +94,33 @@ for f in "${CONFIG_FILES[@]}"; do
     [ ! -e "$CONFIG/$f" ] || cp -RLp "$CONFIG/$f" "$BACKUP/$f"
     echo "$f" >>"$BACKUP/.saved"
 done
-trap '[ $? -eq 0 ] || echo "Stopped half way. Run ./install.sh again, or ./uninstall.sh to go back." >&2' EXIT
+trap '[ $? -eq 0 ] || echo "Stopped half way. Run ./install.sh again, or ./uninstall.sh to go back." >&2
+    shell_running || (setsid kstart plasmashell >/dev/null 2>&1 &)' EXIT
 
 # ---- install ----
 say "Installing files"
-mkdir -p "$KAACH" "$CONFIG/plasma-workspace/env"
-rm -rf "$KAACH/plugins.new"
-cp -R "$BUILD/stage/plugins" "$KAACH/plugins.new"
-rm -rf "$KAACH/plugins"
-mv "$KAACH/plugins.new" "$KAACH/plugins"
-kwin_wayland --version >"$KAACH/built-for"
-(cd data && find -L . -type f | sort) >"$KAACH/manifest.new"
-if [ -f "$KAACH/manifest" ]; then
+mkdir -p "$HYALINE" "$CONFIG/plasma-workspace/env"
+rm -rf "$HYALINE/plugins.new"
+cp -R "$BUILD/stage/plugins" "$HYALINE/plugins.new"
+rm -rf "$HYALINE/plugins"
+mv "$HYALINE/plugins.new" "$HYALINE/plugins"
+kwin_wayland --version >"$HYALINE/built-for"
+(cd data && find -L . -type f | sort) >"$HYALINE/manifest.new"
+if [ -f "$HYALINE/manifest" ]; then
     # Files an older version had and this one does not.
     while IFS= read -r f; do
-        ! grep -qxF "$f" "$KAACH/manifest.new" || continue
+        ! grep -qxF "$f" "$HYALINE/manifest.new" || continue
         rm -f "$DATA/$f"
         (cd "$DATA" && rmdir -p "$(dirname "$f")") 2>/dev/null || true # only empty folders go
-    done <"$KAACH/manifest"
+    done <"$HYALINE/manifest"
 fi
-mv "$KAACH/manifest.new" "$KAACH/manifest" # before copying, so an interrupted copy can be uninstalled
+mv "$HYALINE/manifest.new" "$HYALINE/manifest" # before copying, so an interrupted copy can be uninstalled
 while IFS= read -r f; do
-    [ "$f" != ./konsole/Kaach.profile ] || [ ! -e "$DATA/$f" ] || continue # Konsole saves the user's font and size in it
+    [ "$f" != ./konsole/Hyaline.profile ] || [ ! -e "$DATA/$f" ] || continue # Konsole saves the user's font and size in it
     install -D -m 644 "data/$f" "$DATA/$f"
-done <"$KAACH/manifest"
+done <"$HYALINE/manifest"
 # One app icon pack is enough. Apps like Discover list every file of every inherited theme and freeze on several.
-for theme in Kaach:-dark:-Dark:breeze-dark KaachLight:-light:-Light:breeze; do
+for theme in Hyaline:-dark:-Dark:breeze-dark HyalineLight:-light:-Light:breeze; do
     IFS=: read -r theme low high breeze <<<"$theme"
     for pack in "MacTahoe$low" "WhiteSur$low" "Papirus$high"; do
         if [ -d "$DATA/icons/$pack" ] || [ -d "/usr/share/icons/$pack" ]; then
@@ -100,35 +129,35 @@ for theme in Kaach:-dark:-Dark:breeze-dark KaachLight:-light:-Light:breeze; do
         fi
     done
 done
-command -v kvantummanager >/dev/null || sed -i 's/^widgetStyle=.*/widgetStyle=Breeze/' "$DATA"/plasma/look-and-feel/org.kaach.*/contents/defaults
+command -v kvantummanager >/dev/null || sed -i 's/^widgetStyle=.*/widgetStyle=Breeze/' "$DATA"/plasma/look-and-feel/org.hyaline.*/contents/defaults
 touch "$DATA/icons/hicolor" # an old icon-theme.cache left there by another app would hide the new icons
 mkdir -p ~/.icons
-ln -sfn "$DATA/icons/Kaach-cursors" ~/.icons/Kaach-cursors # Plasma lists pointers from here, not from $DATA
-rm -rf "$CONFIG/Kvantum/Kaach" # Kvantum reads user themes only from here
+ln -sfn "$DATA/icons/Hyaline-cursors" ~/.icons/Hyaline-cursors # Plasma lists pointers from here, not from $DATA
+rm -rf "$CONFIG/Kvantum/Hyaline" # Kvantum reads user themes only from here
 mkdir -p "$CONFIG/Kvantum"
-cp -R "$KAACH/Kvantum/Kaach" "$CONFIG/Kvantum/Kaach"
-cat >"$CONFIG/plasma-workspace/env/kaach.sh" <<ENV
-# Kaach: lets KWin find the glass engine and titlebar.
+cp -R "$HYALINE/Kvantum/Hyaline" "$CONFIG/Kvantum/Hyaline"
+cat >"$CONFIG/plasma-workspace/env/hyaline.sh" <<ENV
+# Hyaline: lets KWin find the glass engine and titlebar.
 # Skipped when KWin was updated since the build, so an old plugin can never break login.
-if [ "\$(kwin_wayland --version 2>/dev/null)" = "\$(cat "$KAACH/built-for" 2>/dev/null)" ]; then
-    export QT_PLUGIN_PATH="$KAACH/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
+if [ "\$(kwin_wayland --version 2>/dev/null)" = "\$(cat "$HYALINE/built-for" 2>/dev/null)" ]; then
+    export QT_PLUGIN_PATH="$HYALINE/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
 fi
 ENV
 
 # ---- apply ----
 set_kwin() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
 rerun=
-! grep -qs '^plugin=org\.kaach\.' "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc" || rerun=1
+! grep -qs '^plugin=org\.hyaline\.' "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc" || rerun=1
 while IFS='=' read -r key value; do
-    # On a rerun only what is new: the rest may have been changed in Customize Kaach.
+    # On a rerun only what is new: the rest may have been changed in Customize Hyaline.
     [ -n "$rerun" ] && [ -n "$(kreadconfig6 --file kwinrc --group Effect-blurplus --key "$key")" ] || set_kwin Effect-blurplus "$key" "$value"
 done < <(grep -vE '^(#|$)' glass.conf)
 if [ -n "$rerun" ]; then
     # Rerun after a Plasma update: pinned apps, added widgets and theme choices belong to the user now.
-    say "Kaach panels are already there, keeping your layout and theme choices"
-    if [ "$(kreadconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel)" = org.kaach.dark ]; then
-        # From before there was a light Kaach. The app style called "kvantum" is the light one now.
-        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kaach.light
+    say "Hyaline panels are already there, keeping your layout and theme choices"
+    if [ "$(kreadconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel)" = org.hyaline.dark ]; then
+        # From before there was a light Hyaline. The app style called "kvantum" is the light one now.
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.hyaline.light
         for f in "$CONFIG/kdeglobals" "$CONFIG/kdedefaults/kdeglobals"; do
             [ "$(kreadconfig6 --file "$f" --group KDE --key widgetStyle)" != kvantum ] ||
                 kwriteconfig6 --file "$f" --group KDE --key widgetStyle kvantum-dark
@@ -139,43 +168,43 @@ else
     set_kwin Plugins glassEnabled true
     set_kwin Plugins blurEnabled false # the engine replaces it; both at once would blur twice
     set_kwin Plugins contrastEnabled false
-    set_kwin Plugins kaach_motionEnabled true
+    set_kwin Plugins hyaline_motionEnabled true
     set_kwin Plugins scaleEnabled false
     set_kwin Plugins magiclampEnabled true
     set_kwin Plugins squashEnabled false
-    plasma-apply-lookandfeel -a org.kaach.dark >/dev/null
+    plasma-apply-lookandfeel -a org.hyaline.dark >/dev/null
     # The light and dark tiles in System Settings, and its day and night switch, apply these.
-    kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.kaach.dark
-    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kaach.light
-    set_kwin org.kde.kdecoration2 library org.kaach.decoration
-    set_kwin org.kde.kdecoration2 theme Kaach
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.hyaline.dark
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.hyaline.light
+    set_kwin org.kde.kdecoration2 library org.hyaline.decoration
+    set_kwin org.kde.kdecoration2 theme Hyaline
     # KDE copies the button side to GTK, which Chromium and Electron apps read too, but only when it is told of a change.
     for side in Left: Right:IAX; do
         kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key "ButtonsOn${side%:*}" --delete
         kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key "ButtonsOn${side%:*}" "${side#*:}"
     done
     if command -v kvantummanager >/dev/null; then
-        kwriteconfig6 --file "$CONFIG/Kvantum/kvantum.kvconfig" --group General --key theme Kaach
+        kwriteconfig6 --file "$CONFIG/Kvantum/kvantum.kvconfig" --group General --key theme Hyaline
     else
-        say "Kvantum is not installed, so app windows stay solid. Install it, then uninstall and install Kaach for glass inside apps"
+        say "Kvantum is not installed, so app windows stay solid. Install it, then uninstall and install Hyaline for glass inside apps"
     fi
     [ -n "$(kreadconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile)" ] ||
-        kwriteconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile Kaach.profile
-    plasma-apply-wallpaperimage "$DATA/wallpapers/Kaach" >/dev/null || true
+        kwriteconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile Hyaline.profile
+    plasma-apply-wallpaperimage "$DATA/wallpapers/Hyaline" >/dev/null || true
     # KDE's GTK module writes the theme name everywhere GTK looks.
     gtk() { gdbus call --session --dest org.kde.kded6 --object-path /modules/gtkconfig --method "org.kde.GtkConfig.$1" "${@:2}" 2>/dev/null; }
     if old=$(gtk gtkTheme); then
         [ -s "$BACKUP/gtk-theme" ] || cut -d"'" -f2 <<<"$old" >"$BACKUP/gtk-theme"
-        gtk setGtkTheme Kaach >/dev/null || true
+        gtk setGtkTheme Hyaline >/dev/null || true
     else
         say "kde-gtk-config is not installed, so GTK 3 apps keep their look"
     fi
     # libadwaita ignores themes and reads only this file. The import must be its first line.
     mkdir -p "$CONFIG/gtk-4.0"
-    css=$(grep -v 'themes/Kaach/' "$CONFIG/gtk-4.0/gtk.css" 2>/dev/null || true)
-    printf '%s\n' "@import url(\"file://$DATA/themes/Kaach/gtk-4.0/kaach.css\");" "$css" >"$CONFIG/gtk-4.0/gtk.css.new"
+    css=$(grep -v 'themes/Hyaline/' "$CONFIG/gtk-4.0/gtk.css" 2>/dev/null || true)
+    printf '%s\n' "@import url(\"file://$DATA/themes/Hyaline/gtk-4.0/hyaline.css\");" "$css" >"$CONFIG/gtk-4.0/gtk.css.new"
     mv "$CONFIG/gtk-4.0/gtk.css.new" "$CONFIG/gtk-4.0/gtk.css" # replaces a symlink instead of writing into another theme
-    layout=$DATA/plasma/look-and-feel/org.kaach.dark/contents/layouts/org.kde.plasma.desktop-layout.js
+    layout=$DATA/plasma/look-and-feel/org.hyaline.dark/contents/layouts/org.kde.plasma.desktop-layout.js
     dock=$(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
         --method org.kde.PlasmaShell.evaluateScript "$(cat "$layout")") || die "plasmashell did not accept the new layout"
     # plasmashell saves panels up to 10 seconds later; logging out sooner would lose them.
@@ -186,7 +215,7 @@ else
         sleep 1
     done
 fi
-bash "$KAACH/look.sh" sync || true # the chosen accent, glass and button side, in the files copied above
+bash "$HYALINE/look.sh" sync || true # the chosen accent, glass and button side, in the files copied above
 
 say "Done. Log out and back in to switch on the glass and the new titlebars."
 say "To go back: ./uninstall.sh"

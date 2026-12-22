@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draws the Kaach mouse pointers: SVG for KWin, bitmaps in Xcursor format for everything else.
+"""Draws the Hyaline mouse pointers: SVG for KWin, bitmaps in Xcursor format for everything else.
 
-python3 tools/build_cursors.py            write data/icons/Kaach-cursors
+python3 tools/build_cursors.py            write data/icons/Hyaline-cursors
 python3 tools/build_cursors.py --sheet F  also draw every pointer on one PNG
 
 Needs rsvg-convert and ImageMagick.
@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "data/icons/Kaach-cursors"
+OUT = ROOT / "data/icons/Hyaline-cursors"
 BOX = 32  # drawing area; the pointer in it is 24 high, which is what "size 24" means
 SIZES = (24, 32, 48)
 FRAMES, DELAY = 24, 40
@@ -173,7 +173,7 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     scalable, classic = OUT / "cursors_scalable", OUT / "cursors"
     classic.mkdir(parents=True)
-    (OUT / "index.theme").write_text("[Icon Theme]\nName=Kaach\nComment=Dark glass pointers with a white rim\nInherits=breeze_cursors\n")
+    (OUT / "index.theme").write_text("[Icon Theme]\nName=Hyaline\nComment=Dark glass pointers with a white rim\nInherits=breeze_cursors\n")
 
     jobs = []
     for name, (ink, top, hot, _) in POINTERS.items():

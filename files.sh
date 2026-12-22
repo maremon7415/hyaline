@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034
-# Config files Kaach changes, relative to ~/.config. Shared by install.sh and uninstall.sh.
+# Config files Hyaline changes, relative to ~/.config. Shared by install.sh and uninstall.sh.
 CONFIG_FILES=(
     kdeglobals kwinrc plasmarc plasmashellrc ksplashrc kcminputrc kdedefaults Kvantum/kvantum.kvconfig konsolerc
     plasma-org.kde.plasma.desktop-appletsrc

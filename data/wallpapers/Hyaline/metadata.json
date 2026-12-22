@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "Hyaline",
+        "Name": "Hyaline",
+        "License": "CC-BY-SA-4.0",
+        "Authors": [
+            {
+                "Name": "Hyaline contributors"
+            }
+        ]
+    }
+}

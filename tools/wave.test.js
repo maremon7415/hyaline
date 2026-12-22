@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // node tools/wave.test.js: the dock's wave keeps its order, stays inside the glass and follows the pointer.
 const assert = require("assert");
-const file = require("path").join(__dirname, "../data/plasma/plasmoids/org.kaach.dock/contents/ui/wave.js");
+const file = require("path").join(__dirname, "../data/plasma/plasmoids/org.hyaline.dock/contents/ui/wave.js");
 const code = require("fs").readFileSync(file, "utf8").replace(".pragma library", "");
 const W = new Function(code + ";return { rest, layout, source, nearest, byPlace };")();
 const cases = [0, 1, 3, 6, 15, 26].flatMap(apps => [1, 1.6, 2].flatMap(peak => [true, false].flatMap(launcher => [true, false].map(trash => ({ apps, peak, launcher, trash })))));

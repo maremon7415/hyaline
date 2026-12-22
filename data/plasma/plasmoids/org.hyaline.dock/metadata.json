@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.dock",
+        "Name": "Hyaline Dock",
+        "Description": "App launcher, pinned and running apps with magnification, and the Trash",
+        "Icon": "user-desktop",
+        "Category": "Windows and Tasks",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.multitasking", "org.kde.plasma.launchermenu"]
+}

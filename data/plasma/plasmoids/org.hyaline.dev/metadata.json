@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.dev",
+        "Name": "Hyaline Developer",
+        "Description": "Git repositories, local ports and containers",
+        "Icon": "hyaline-terminal-symbolic",
+        "Category": "Development Tools",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

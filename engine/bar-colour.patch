@@ -30,7 +30,7 @@ index 1578fca..3497f45 100644
  
      reconfigure(ReconfigureAll);
  
-+    // Kaach: the bar's text turns dark with a light colour scheme.
++    // Hyaline: the bar's text turns dark with a light colour scheme.
 +    m_schemeWatcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("kdeglobals")));
 +    const auto readScheme = [this] {
 +        const QColor text = m_schemeWatcher->config()->group(QStringLiteral("Colors:Window")).readEntry("ForegroundNormal", QColor(Qt::white));
@@ -50,7 +50,7 @@ index 1578fca..3497f45 100644
  }
  
 +#ifndef GLASS_X11
-+// Kaach: a top bar that sits on the screen edge takes the colour of the window under it. Returns the
++// Hyaline: a top bar that sits on the screen edge takes the colour of the window under it. Returns the
 +// thin strip just below such a bar, whose pixels are stretched over the bar in place of the backdrop.
 +static QRect barColourSource(const EffectWindow *w, const QRect &bar)
 +{
@@ -192,7 +192,7 @@ index f11076c..b26f516 100644
          sum += texture(texUnit, uv + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
          sum /= 12.0;
 +        if (barColour == 1) {
-+            // Kaach: the bar's text is white, so a light window gives a darker shade of its colour.
++            // Hyaline: the bar's text is white, so a light window gives a darker shade of its colour.
 +            sum.rgb *= min(1.0, 0.40 / max(dot(sum.rgb, vec3(0.299, 0.587, 0.114)), 0.001));
 +        } else if (barColour == 2) {
 +            // With a light colour scheme the text is dark, so a dark window gives a lighter shade.
