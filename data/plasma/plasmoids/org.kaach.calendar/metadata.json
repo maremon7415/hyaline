@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.kaach.calendar",
+        "Name": "Kaach Calendar",
+        "Description": "Month at a glance with today, holidays and what comes next",
+        "Icon": "office-calendar",
+        "Category": "Date and Time",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "org.kaach.dark",
+        "Name": "Kaach Dark",
+        "Description": "Liquid glass desktop with a control island",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

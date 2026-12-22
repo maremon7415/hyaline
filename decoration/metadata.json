@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.kaach.decoration",
+        "Name": "Kaach",
+        "Description": "Glass titlebar with traffic-light buttons",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "org.kde.kdecoration3": {
+        "blur": true,
+        "defaultTheme": "Kaach",
+        "recommendedBorderSize": "None"
+    }
+}

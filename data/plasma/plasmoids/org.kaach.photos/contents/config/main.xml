@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="folder" type="String"><label>Folder of the pictures as a URL; empty is the Pictures folder</label></entry>
+  </group>
+</kcfg>

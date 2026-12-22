@@ -1,0 +1,167 @@
+diff --git a/src/blur.cpp b/src/blur.cpp
+index 1578fca..418566c 100644
+--- a/src/blur.cpp
++++ b/src/blur.cpp
+@@ -21,6 +21,7 @@
+ #include "opengl/glplatform.h"
+ #include "scene/decorationitem.h"
+ #include "scene/scene.h"
++#include "scene/shadowitem.h"
+ #include "scene/surfaceitem.h"
+ #include "scene/windowitem.h"
+ #if defined(GLASS_X11) || !defined(GLASS_KWIN_67)
+@@ -141,6 +142,7 @@ BlurEffect::BlurEffect()
+         m_roundedOnscreenPass.opacityLocation = m_roundedOnscreenPass.shader->uniformLocation("opacity");
+         m_roundedOnscreenPass.texUnitLocation = m_roundedOnscreenPass.shader->uniformLocation("texUnit");
+         m_roundedOnscreenPass.blurSizeLocation = m_roundedOnscreenPass.shader->uniformLocation("blurSize");
++        m_roundedOnscreenPass.barColourLocation = m_roundedOnscreenPass.shader->uniformLocation("barColour");
+         m_roundedOnscreenPass.edgeSizePixelsLocation = m_roundedOnscreenPass.shader->uniformLocation("edgeSizePixels");
+         m_roundedOnscreenPass.refractionStrengthLocation = m_roundedOnscreenPass.shader->uniformLocation("refractionStrength");
+         m_roundedOnscreenPass.refractionNormalPowLocation = m_roundedOnscreenPass.shader->uniformLocation("refractionNormalPow");
+@@ -447,6 +449,22 @@ BlurEffect::BlurPipelineSettings BlurEffect::pipelineSettingsForStrength(int blu
+     };
+ }
+ 
++#ifndef GLASS_X11
++// Kaach: a top bar that sits on the screen edge takes the colour of the window under it. Returns the
++// thin strip just below such a bar, whose pixels are stretched over the bar in place of the backdrop.
++static QRect barColourSource(const EffectWindow *w, const QRect &bar)
++{
++    if (!w->isDock() || !w->screen() || bar.height() > 64) {
++        return QRect();
++    }
++    const QRect screen = QRectF(w->screen()->geometry()).toRect();
++    if (bar.topLeft() != screen.topLeft() || bar.width() != screen.width()) {
++        return QRect();
++    }
++    return QRect(bar.x(), bar.bottom() + 2, bar.width(), 4); // the first row is often a highlight line
++}
++#endif
++
+ void BlurEffect::updateBlurRegion(EffectWindow *w, BlurRegionUpdateMode mode)
+ {
+     std::optional<BlurRegion> content;
+@@ -582,7 +600,13 @@ void BlurEffect::updateBlurRegion(EffectWindow *w, BlurRegionUpdateMode mode)
+             data.blurItem = std::make_unique<BackgroundEffectItem>(w->windowItem());
+         }
+         data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+-        data.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
++        const QRect effectRect = blurRegion(w).boundingRect();
++        const QRect source = barColourSource(w, effectRect.translated(w->pos().toPoint()));
++        // With the strip in it, KWin repaints the bar whenever the top of the window changes.
++        data.blurItem->setEffectBoundingRect(RectF(effectRect.united(source.translated(-w->pos().toPoint()))));
++        if (!source.isEmpty()) {
++            effects->addRepaint(Rect(source));
++        }
+ #endif
+     } else {
+         if (auto it = m_windows.find(w); it != m_windows.end()) {
+@@ -1044,6 +1068,10 @@ void BlurEffect::prePaintWindow(EffectWindow *w, WindowPrePaintData &data, std::
+ #ifdef GLASS_KWIN_67
+ void BlurEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)
+ {
++    if (ShadowItem *shadow = w->isDock() ? w->windowItem()->shadowItem() : nullptr) {
++        // no shadow line between the bar and the window whose colour it has
++        shadow->setOpacity(barColourSource(w, blurRegion(w).boundingRect().translated(w->pos().toPoint())).isEmpty() ? 1.0 : 0.0);
++    }
+     effects->prePaintWindow(view, w, data);
+     if (!blurRegion(w).isEmpty()) {
+         data.setTranslucent();
+@@ -1216,6 +1244,14 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+ 
+     cornerRadius = effectiveWindowCornerRadius(w, blurInfo.originalCornerRadius.value(), &isOverRounded);
+ 
++    QRect colourSource;
++#ifndef GLASS_X11
++    colourSource = barColourSource(w, blurRegion(w).boundingRect().translated(w->pos().toPoint()));
++    if (!colourSource.isEmpty()) {
++        cornerRadius = BorderRadius(0.0, 0.0, 0.0, 0.0);
++    }
++#endif
++
+     const BlurRegion effectShape = transformShape(blurRegion(w, &cornerRadius));
+     const BlurRegion contentShape = transformShape(contentRegion(w, &cornerRadius));
+     const BlurRegion frameShape = effectShape - contentShape;
+@@ -1339,9 +1375,16 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+         renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
+     }
+ #else
+-    const Region dirtyRegion = viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect;
++    const Region dirtyRegion = viewport.mapFromDeviceCoordinatesContained(deviceRegion) & (colourSource.isEmpty() ? backgroundRect : colourSource);
+     for (const Rect &dirtyRect : dirtyRegion.rects()) {
+-        renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
++        QRect target = dirtyRect.translated(-backgroundRect.topLeft());
++        if (!colourSource.isEmpty()) {
++            const int row = backgroundRect.height() / colourSource.height();
++            const int first = dirtyRect.y() - colourSource.y();
++            const bool last = first + dirtyRect.height() == colourSource.height();
++            target = QRect(target.x(), first * row, target.width(), last ? backgroundRect.height() - first * row : dirtyRect.height() * row);
++        }
++        renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, target);
+     }
+ #endif
+ 
+@@ -1487,7 +1530,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+         m_upsamplePass.shader->setUniform(m_upsamplePass.mvpMatrixLocation, projectionMatrix);
+         m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, settings.offset * upsampleOffset);
+ 
+-        const float upsampleSaturationBoost = m_settings.general.saturationCompensation
++        const float upsampleSaturationBoost = m_settings.general.saturationCompensation && colourSource.isEmpty()
+             ? (1.18f + 0.13f * (blurRadius + upsampleOffset) * 0.5f)
+             : 1.0f;
+ 
+@@ -1563,6 +1606,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.opacityLocation, modulation);
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.texUnitLocation, 0);
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.blurSizeLocation, QVector2D(nativeBox.width(), nativeBox.height()));
++    m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.barColourLocation, colourSource.isEmpty() ? 0 : 1);
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.edgeSizePixelsLocation, m_settings.refraction.edgeSizePixels);
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.refractionStrengthLocation, isRefractionExcluded ? 0.0f : m_settings.refraction.refractionStrength);
+     m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.refractionNormalPowLocation, m_settings.refraction.refractionNormalPow);
+diff --git a/src/blur.h b/src/blur.h
+index 1eefbdc..78f6cfb 100644
+--- a/src/blur.h
++++ b/src/blur.h
+@@ -180,6 +180,7 @@ private:
+         int texUnitLocation;
+ 
+         int blurSizeLocation;
++        int barColourLocation;
+         int edgeSizePixelsLocation;
+         int refractionStrengthLocation;
+         int refractionNormalPowLocation;
+diff --git a/src/shaders/onscreen_rounded.glsl b/src/shaders/onscreen_rounded.glsl
+index f11076c..8105313 100644
+--- a/src/shaders/onscreen_rounded.glsl
++++ b/src/shaders/onscreen_rounded.glsl
+@@ -8,6 +8,7 @@ uniform vec4 box;
+ uniform vec4 cornerRadius;
+ uniform float opacity;
+ uniform vec2 blurSize;
++uniform int barColour;
+ 
+ in vec2 uv;
+ in vec2 vertex;
+@@ -33,6 +34,10 @@ void main(void)
+         sum += texture(texUnit, uv + vec2(0.0, -halfpixel.y * 2.0) * offset);
+         sum += texture(texUnit, uv + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
+         sum /= 12.0;
++        if (barColour == 1) {
++            // Kaach: the bar's text is white, so a light window gives a darker shade of its colour.
++            sum.rgb *= min(1.0, 0.40 / max(dot(sum.rgb, vec3(0.299, 0.587, 0.114)), 0.001));
++        }
+     }
+ 
+     sum = glass(sum, cornerRadius);
+@@ -41,9 +46,9 @@ void main(void)
+     float df = fwidth(f);
+     sum *= 1.0 - clamp(0.5 + f / df, 0.0, 1.0);
+ 
+-    if (useOklabSaturation == 1) {
++    if (useOklabSaturation == 1 && barColour == 0) {
+         sum.rgb = oklabSaturate(sum.rgb, saturation);
+     }
+ 
+-    fragColor = sum * colorMatrix * opacity;
++    fragColor = (barColour == 1 ? sum : sum * colorMatrix) * opacity;
+ }

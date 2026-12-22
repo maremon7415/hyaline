@@ -1,0 +1,35 @@
+name: Something is broken
+description: A part of Kaach does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: A screenshot helps. Hide names of networks and devices first.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and Plasma version
+      placeholder: Arch, Plasma 6.8.4
+    validations:
+      required: true
+  - type: input
+    id: graphics
+    attributes:
+      label: Graphics chip, number of screens and their scale
+      placeholder: AMD Radeon 660M, two screens, 125 % and 100 %
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages
+      description: "Output of: journalctl --user -b -u plasma-plasmashell | grep -i kaach. For a failed install, the end of ~/.cache/kaach/build.log."
+      render: text

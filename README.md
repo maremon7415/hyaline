@@ -1,0 +1,216 @@
+# Kaach
+
+[![Checks](https://github.com/maremon7415/kaach/actions/workflows/check.yml/badge.svg)](https://github.com/maremon7415/kaach/actions/workflows/check.yml)
+[![Plasma 6.8+](https://img.shields.io/badge/KDE%20Plasma-6.8%2B-1d99f3)](#will-it-work-on-my-computer)
+[![Wayland](https://img.shields.io/badge/session-Wayland-ffbc00)](#will-it-work-on-my-computer)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ccf6d)](LICENSE)
+
+A liquid-glass desktop for KDE Plasma 6.8 and newer on Wayland, with a macOS-like layout: a top bar, a control island in its centre, a floating dock, traffic-light titlebars and glass widgets. "Kaach" is Bangla for glass.
+
+![Desktop with widgets](docs/desktop.webp)
+![App windows](docs/windows.webp)
+
+| Controls | Today |
+| --- | --- |
+| ![Controls tab](docs/island.webp) | ![Today tab](docs/today.webp) |
+| **Notifications** | **System** |
+| ![Notifications tab](docs/notifications.webp) | ![System tab](docs/system.webp) |
+
+Everything installs into your home folder. No root access is needed, and one script puts your old desktop back.
+
+**Quick start** (the [packages it needs](#requirements) first):
+
+```sh
+git clone https://github.com/maremon7415/kaach.git
+cd kaach
+./install.sh
+```
+
+Then log out and back in. To go back: `./uninstall.sh`.
+
+> Kaach 0.1 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/kaach/issues) what breaks on yours.
+
+## What you get
+
+- **Glass**: blur and edge refraction on panels, popups, menus and titlebars, drawn by the [kwin-effects-glass](https://github.com/4v3ngR/kwin-effects-glass) engine by 4v3ngR.
+- **Top bar**: a short floating capsule on the empty desktop. When a window opens it joins the screen edge, and under a maximized window it takes the colour of that app. It holds a system menu, the global menu of the active app, the control island, the tray, and network, sound and battery status.
+- **Control island**: the clock in the middle of the bar opens a panel with four tabs.
+  - *Controls*: Wi-Fi, Bluetooth, sound, brightness, media, power and shortcuts.
+  - *Today*: weather, a to-do list and a focus timer.
+  - *Notifications*: everything you received, grouped by app, and Do Not Disturb.
+  - *System*: processor, memory, storage, network and battery.
+- **Notifications**: they fall out of the clock as a drop of water, become a glass card, and flow back when their time is up. Buttons, quick replies, pictures and file copy progress work inside the card. The clock also shows a running copy, the focus timer or the song that plays.
+- **Tray**: one-colour app icons that show their real colour under the pointer, a drawer for the ones you hide, clipboard history with search, USB drives with an eject button, and a dot while an app uses the camera or microphone.
+- **Dock**: icons swell under the pointer and bounce when an app starts. Drag to reorder, right-click for windows and app actions, drop files on the trash. It moves out of the way of windows.
+- **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. Right-click an app to keep it in the dock.
+- **Titlebars**: translucent, with rounded corners and close, minimize and maximize dots.
+- **App windows and menus**: Dolphin and other Qt apps become glass inside too, through a Kvantum theme, and so do right-click menus. GTK 3, GTK 4 and libadwaita apps get matching colours, buttons and titlebar dots. Konsole gets a matching profile unless you already chose one.
+- **Window switcher**: Alt+Tab shows a strip of glass with large app icons.
+- **Splash screen**: a drop of glass that fills while Plasma starts.
+- **Desktop widgets**: they lie straight on the wallpaper, or on glass cards if you prefer.
+  - Clock with seconds, weather, calendar with holidays, system monitor, and batteries of the laptop, mouse, headphones and phone
+  - Media player, to-do list and notes, photos, and your phone through KDE Connect: battery, ring, clipboard and files
+  - For developers: git state of your projects, open ports and containers, and a commit heatmap
+- **Icons and pointers**: Kaach's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
+- **Window motion**: windows open with a soft overshoot and close quickly.
+- A matching dark colour scheme, Plasma theme and wallpaper.
+
+![Notifications drop out of the clock](docs/drops.webp)
+![App launcher](docs/launcher.webp)
+
+### Make it yours
+
+Open the system menu at the left of the bar and choose *Customize Kaach*. Every change shows at once:
+
+| Page | What you can change |
+| --- | --- |
+| Appearance | clear, balanced or tinted glass, blur, edge bending, accent colour |
+| Dock | icon size, magnification, when it hides, what it shows |
+| Top bar | shape and width, date, seconds, 12 or 24 hours, notifications |
+| Windows | buttons left or right, corners, pointer size |
+| Motion | speed, how windows open, water effects |
+| Desktop widgets | which ones, and on which screen |
+
+![Customize Kaach](docs/customize.webp)
+
+## Will it work on my computer?
+
+| Your desktop | |
+| --- | --- |
+| KDE Plasma 6.8 or newer, Wayland | Yes |
+| KDE Plasma on X11, or older than 6.8 | No. The installer stops before it changes anything |
+| GNOME, Hyprland, Sway, Cinnamon, Xfce, COSMIC | No. Kaach is made of plugins for Plasma and KWin |
+
+| Your system | |
+| --- | --- |
+| Arch Linux with AMD graphics | Tested, with one and two screens |
+| Other distributions with Plasma 6.8 | Should work once the build packages are there, not tested |
+| Intel and NVIDIA graphics | Not tested |
+| Systems without build tools, such as SteamOS or Kinoite | Not supported |
+
+It cannot be a one-click *Get New* theme in System Settings: those hold only pictures and scripts, and the glass engine and the titlebar have to be compiled for your KWin.
+
+## Requirements
+
+- KDE Plasma 6.8 or newer, in the Wayland session
+- An internet connection for the first install, to download the engine source
+- The packages below, because the engine and the titlebar are compiled for your exact KWin version
+
+Arch:
+
+```sh
+sudo pacman -S --needed base-devel git cmake extra-cmake-modules qt6-tools vulkan-headers \
+    kwin plasma-workspace plasma-nm plasma-pa powerdevil bluedevil ksystemstats kvantum
+```
+
+Fedora (based on the engine's own list; Kaach has not been tested on Fedora yet):
+
+```sh
+sudo dnf install git cmake make gcc-c++ extra-cmake-modules vulkan-headers \
+    kwin-devel kdecoration-devel plasma-workspace-devel libplasma-devel \
+    qt6-qtbase-devel qt6-qtbase-private-devel qt6-qttools-devel \
+    kf6-kcoreaddons-devel kf6-kconfig-devel kf6-kcmutils-devel kf6-kconfigwidgets-devel kf6-kcrash-devel \
+    kf6-kglobalaccel-devel kf6-kguiaddons-devel kf6-ki18n-devel kf6-kio-devel \
+    kf6-knotifications-devel kf6-kwindowsystem-devel libepoxy-devel libdrm-devel wayland-devel kvantum
+```
+
+For macOS-style app icons, install the MacTahoe or WhiteSur icon theme. Kaach uses them if they are there, and otherwise Papirus or Breeze.
+
+## Install
+
+Clone or [download](https://github.com/maremon7415/kaach/releases) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
+
+Log out and back in when it finishes. The glass and the titlebars only start with a new session.
+
+### What it changes
+
+- Your panels are replaced by the top bar and the dock.
+- The colours, Plasma theme, icons, mouse pointers, wallpaper, titlebar style and some window effects are switched to Kaach.
+- KWin's own blur is switched off, because the engine replaces it.
+- Your pinned apps move to the new dock. The Meta+1 to Meta+9 shortcuts for taskbar apps stop working, because they belong to the stock task manager.
+- The Qt widget style is switched to Kvantum, the GTK theme to Kaach, and Konsole gets a Kaach profile if you had not picked one.
+- Glass widgets are added to the desktop. Widgets you already had stay.
+- The stock system tray and its notification popups are replaced by the tray and the island.
+- A small script, `~/.config/plasma-workspace/env/kaach.sh`, tells KWin where to find the engine and the titlebar.
+
+Before any of this, the settings files listed in `files.sh` are saved in `~/.local/share/kaach/backup`.
+
+## Go back
+
+```sh
+./uninstall.sh
+```
+
+This removes Kaach and restores the saved settings files. Changes you made to those same settings **after** installing Kaach are lost, for example new panels, virtual desktops or theme choices. If you deleted the repository, download it again; the backup is in your home folder, not in the repository.
+
+Your to-do list, weather city and the choices you made for the dock, bar and widgets stay in `~/.config/kaachrc`, and the text of note widgets in `~/.config/kaach-notesrc`. Delete those files if you do not want them.
+
+## After a Plasma update
+
+Run `./install.sh` again, then log out and back in.
+
+The engine and titlebar work only with the KWin version they were built for. After an update Kaach leaves them out, so you can still log in. Until you rerun the script you get the default titlebars and no blur.
+
+Rerunning keeps your panels, pinned apps, wallpaper and theme choices, and never overwrites the original backup. To get the default Kaach layout again, uninstall and install.
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| No blur, and the old titlebars | Log out and back in. After a Plasma update, run `./install.sh` again first |
+| The installer says a tool is missing, or the build fails | Install the [packages](#requirements). The full log is `~/.cache/kaach/build.log` |
+| Window buttons on the wrong side in Chrome, Electron or GTK apps | Restart the app. The side is set in *Customize Kaach*, page Windows |
+| A panel or widget is missing or looks broken | `systemctl --user restart plasma-plasmashell` |
+| The desktop is slow | Lower *Blur* and *Edge bending*. A video wallpaper costs more than all of Kaach |
+| You want your old desktop back | `./uninstall.sh`. If you cannot log in to Plasma, run it in a text console (Ctrl+Alt+F3) |
+
+## Tuning
+
+Most things are in *Customize Kaach*. For the rest:
+
+- **Glass**: `glass.conf` holds the values a first install starts with. Later, change the same keys in `~/.config/kwinrc`, group `Effect-blurplus`.
+- **Colours and shapes**: edit the design tokens at the top of `tools/build_assets.py`, run it and the other `tools/build_*.py` scripts, then run `./install.sh`. They need Python, `rsvg-convert`, ImageMagick and Qt's `qsb`.
+- **Titlebar size and spacing**: the constants at the top of `decoration/decoration.cpp`.
+
+## Contributing
+
+Bug reports and pull requests are welcome. For a bug, say which distribution, Plasma version and graphics chip you have; the [form](https://github.com/maremon7415/kaach/issues/new/choose) asks for it.
+
+Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh data/kaach/*.sh` before you send a change. Most of the desktop is QML in `data/plasma/plasmoids`, with the shared parts in `data/kaach/kit`: copy a changed file to the same place in `~/.local/share` and restart plasmashell to try it.
+
+## Privacy
+
+Kaach has no telemetry and no account.
+
+- **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
+- **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
+
+`install.sh` downloads the engine source from GitHub, at one fixed commit.
+
+## Performance
+
+These are design choices, not benchmark results:
+
+- Glass is drawn only where a window asks for it: panels, popups and titlebars. Forcing it onto every window is off.
+- Window motion only changes size and opacity, so windows are not redrawn while they move.
+- All windows share two shadow images, one for the active window and one for the rest.
+- Weather is fetched once for all widgets, at most every 20 minutes.
+
+If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize Kaach*. A video wallpaper is the most expensive thing you can add: on the test laptop plasmashell used about 2 % of one core with a picture and about half a core with a 60 fps video.
+
+## Known limits
+
+- GTK apps follow the colours but stay solid, because GTK cannot blur what is behind a window. Flatpak apps may not see the theme.
+- Electron apps such as VS Code draw their own window and stay as they are.
+- The lock screen, the logout screen and the volume popup keep Plasma's layout. Only their colours, icons and wallpaper change.
+- System Settings and Discover stay solid inside, because their pages paint an opaque background.
+- Desktop widgets have a glass look but no live blur behind them.
+- The power profile tile is hidden on computers that offer no profiles.
+- X11 sessions are not supported.
+- There is only a dark version.
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE). The glass engine is by [4v3ngR](https://github.com/4v3ngR/kwin-effects-glass) and is also GPL-3.0. It is downloaded and built on your computer with the small patch in `engine/`, not included here.
+
+Kaach is an independent project. It is not affiliated with or endorsed by Apple, and it contains no Apple artwork.

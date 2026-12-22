@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Kaach
+Comment=Liquid glass for GTK apps
+
+[X-GNOME-Metatheme]
+GtkTheme=Kaach
+IconTheme=Kaach
+ButtonLayout=:minimize,maximize,close

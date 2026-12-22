@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+// One icon with its dot. Lives twice: at rest in the panel, and on the stage that draws the wave.
+Item {
+    id: icon
+
+    required property var row
+    required property int slot
+    property alias source: face.source
+    property bool running: false
+    property bool starting: false
+    property bool attention: false
+
+    readonly property var dock: row.dock
+    readonly property bool held: dock.dragSlot === slot
+    readonly property bool lifting: hop.running || slide.running
+    property real shift: 0
+    property real lift: 0
+    property int hops: 0
+    property int oldSlot: slot
+
+    function bounce() {
+        if (row.stage && dock.animated && !hop.running) {
+            hops = 0;
+            hop.start();
+        }
+    }
+    function glide(from) {
+        if (row.stage && dock.animated) {
+            shift = from;
+            slide.restart();
+        }
+    }
+
+    width: dock.iconSize
+    height: row.height
+    x: (held ? dock.pointer : row.wave.c[slot] + shift) - width / 2
+    z: held ? 1 : 0
+
+    onStartingChanged: if (starting) bounce()
+    onAttentionChanged: if (attention) bounce()
+    Component.onCompleted: if (starting || attention) bounce()
+    onLiftingChanged: dock.lifts += lifting ? 1 : -1
+    Component.onDestruction: if (lifting) --dock.lifts
+    onSlotChanged: {
+        if (dock.reordering) {
+            glide(shift + row.wave.c[oldSlot] - row.wave.c[slot]);
+        }
+        oldSlot = slot;
+    }
+    onHeldChanged: if (!held && !dock.reordering) glide(dock.pointer - row.wave.c[slot])
+
+    Connections {
+        target: icon.dock
+        function onHop(slot) {
+            if (slot === icon.slot) {
+                icon.bounce();
+            }
+        }
+    }
+
+    // Real time on purpose, like the springs: a jump at half its duration reads as a twitch.
+    SequentialAnimation {
+        id: hop
+        NumberAnimation { target: icon; property: "lift"; to: icon.dock.iconSize * 0.5; duration: 290; easing.type: Easing.OutQuad }
+        NumberAnimation { target: icon; property: "lift"; to: 0; duration: 290; easing.type: Easing.InQuad }
+        onFinished: {
+            // An app that wants attention jumps a few times, then only its dot keeps asking.
+            if (icon.starting || (icon.attention && ++icon.hops < 4)) {
+                start();
+            }
+        }
+    }
+    SpringAnimation {
+        id: slide
+        target: icon
+        property: "shift"
+        to: 0
+        spring: 5
+        damping: 0.42
+        epsilon: 0.2
+    }
+
+    Kirigami.Icon {
+        id: face
+        // The stage loads the icon at its largest size and scales down, so it is sharp at the top of the wave.
+        readonly property real quality: icon.row.stage ? icon.dock.geo.peak : 1
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: icon.dock.ground - height - icon.lift
+        width: Math.round(icon.dock.iconSize * quality)
+        height: width
+        roundToIconSize: false
+        animated: false
+        fallback: "application-x-executable"
+        transformOrigin: Item.Bottom
+        scale: icon.row.wave.s[icon.slot] * icon.dock.iconSize / width
+        opacity: icon.dock.pressedSlot === icon.slot && !icon.held ? 0.6 : 1
+    }
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: icon.dock.ground + 3
+        visible: icon.running
+        width: 4
+        height: 4
+        radius: 2
+        color: icon.attention ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+        opacity: icon.attention ? 1 : 0.85
+    }
+}

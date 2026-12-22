@@ -1,0 +1,9 @@
+post_install() {
+    echo "Kaach: run 'kaach install' as your own user inside Plasma, then log out and back in."
+}
+post_upgrade() {
+    echo "Kaach: run 'kaach install' again, then log out and back in."
+}
+pre_remove() {
+    echo "Kaach: this removes only the package. Run 'kaach uninstall' first to get your old desktop back."
+}

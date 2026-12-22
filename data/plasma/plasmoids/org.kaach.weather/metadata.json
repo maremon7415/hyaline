@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.kaach.weather",
+        "Name": "Kaach Weather",
+        "Description": "Current weather, next hours and next days",
+        "Icon": "weather-few-clouds",
+        "Category": "Environment and Weather",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
