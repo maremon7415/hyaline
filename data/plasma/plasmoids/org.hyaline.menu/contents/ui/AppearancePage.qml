@@ -10,6 +10,8 @@ ColumnLayout {
 
     property var look
     readonly property var now: look?.now ?? {}
+    readonly property color accent: Kirigami.Theme.highlightColor // Plasma may change it while this page is open
+    onAccentChanged: if (now.wallpaper) look.load()
 
     spacing: 16
 
