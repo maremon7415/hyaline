@@ -7,6 +7,7 @@
 A liquid-glass desktop for KDE Plasma 6.8 and newer on Wayland, with a macOS-like layout: a top bar, a control island in its centre, a floating dock, traffic-light titlebars and glass widgets. "Kaach" is Bangla for glass.
 
 ![Desktop with widgets](docs/desktop.webp)
+![The light look](docs/desktop-light.webp)
 ![App windows](docs/windows.webp)
 
 | Controls | Today |
@@ -52,7 +53,7 @@ Then log out and back in. To go back: `./uninstall.sh`.
   - For developers: git state of your projects, open ports and containers, and a commit heatmap
 - **Icons and pointers**: Kaach's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
 - **Window motion**: windows open with a soft overshoot and close quickly.
-- A matching dark colour scheme, Plasma theme and wallpaper.
+- **Dark and light**: two complete looks with their own colours, glass and wallpaper. Pick one, or *Auto* to go light by day and dark at night. The light and dark tiles in System Settings switch to them as well.
 
 ![Notifications drop out of the clock](docs/drops.webp)
 ![App launcher](docs/launcher.webp)
@@ -63,7 +64,7 @@ Open the system menu at the left of the bar and choose *Customize Kaach*. Every 
 
 | Page | What you can change |
 | --- | --- |
-| Appearance | clear, balanced or tinted glass, blur, edge bending, accent colour |
+| Appearance | dark, light or automatic, clear, balanced or tinted glass, blur, edge bending, accent colour |
 | Dock | icon size, magnification, when it hides, what it shows |
 | Top bar | shape and width, date, seconds, 12 or 24 hours, notifications |
 | Windows | buttons left or right, corners, pointer size |
@@ -206,7 +207,8 @@ If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize K
 - Desktop widgets have a glass look but no live blur behind them.
 - The power profile tile is hidden on computers that offer no profiles.
 - X11 sessions are not supported.
-- There is only a dark version.
+- Konsole stays dark in the light look, because a terminal profile cannot follow the colour scheme.
+- Apps that are open while you switch between dark and light may need a restart to change fully.
 
 ## Licence
 
