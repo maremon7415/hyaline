@@ -118,9 +118,11 @@ For macOS-style app icons, install the MacTahoe or WhiteSur icon theme. Hyaline 
 
 ## Install
 
-Clone or [download](https://github.com/maremon7415/hyaline/releases) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
+Clone or [download](https://github.com/maremon7415/hyaline/archive/refs/heads/main.zip) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
 
 Log out and back in when it finishes. The glass and the titlebars only start with a new session.
+
+Hyaline was called Kaach at first. If you have Kaach, run `./install.sh` the same way: it takes over your layout, notes, settings and backup under the new name.
 
 ### What it changes
 
