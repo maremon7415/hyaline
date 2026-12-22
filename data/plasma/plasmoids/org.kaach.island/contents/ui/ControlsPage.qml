@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as Notifications
 import org.kde.plasma.components as PC
 import org.kde.plasma.networkmanagement as Nm
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.batterymonitor as Power
 import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.kde.plasma.private.volume as Audio
@@ -90,6 +91,7 @@ FocusScope {
     Power.PowerProfilesControl { id: profiles; isSilent: center.open }
     Brightness.ScreenBrightnessControl { id: screens; isSilent: center.open }
     Notifications.Settings { id: notifications }
+    P5Support.DataSource { id: looks; engine: "executable"; onNewData: name => disconnectSource(name) }
     DBus.Properties {
         id: night
         busType: DBus.BusType.Session
@@ -239,7 +241,14 @@ FocusScope {
                         onClicked: center.source.muted = !center.source.muted
                     }
                     Tile {
-                        Layout.columnSpan: 2
+                        readonly property bool dark: Kirigami.Theme.textColor.hslLightness > 0.5
+                        Layout.columnSpan: profiles.profiles.length > 1 ? 1 : 2
+                        glyph: "contrast"
+                        title: dark ? i18n("Dark look") : i18n("Light look")
+                        Accessible.checkable: false
+                        onClicked: looks.connectSource("bash '" + decodeURIComponent(Qt.resolvedUrl("../../../../../kaach/look.sh").toString().replace("file://", "")).replace(/'/g, "'\\''") + "' set mode " + (dark ? "light" : "dark"))
+                    }
+                    Tile {
                         glyph: center.profile === "power-saver" ? "leaf" : center.profile === "performance" ? "bolt" : "gauge"
                         title: center.profile === "power-saver" ? i18n("Power saver") : center.profile === "performance" ? i18n("Performance") : i18n("Balanced power")
                         on: center.profile !== "" && center.profile !== "balanced"

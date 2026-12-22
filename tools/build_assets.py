@@ -72,6 +72,7 @@ GLYPHS = {
     "mic-off": '<rect x="9" y="3" width="6" height="11" rx="3"/>' + p("M5.5 11.5a6.5 6.5 0 0 0 13 0", "M12 18v3") + SLASH,
     "sun": '<circle cx="12" cy="12" r="4" fill="currentColor"/>'
            + p("M12 2.5v2", "M12 19.5v2", "M2.5 12h2", "M19.5 12h2", "M5.3 5.3l1.4 1.4", "M17.3 17.3l1.4 1.4", "M18.7 5.3l-1.4 1.4", "M6.7 17.3l-1.4 1.4"),
+    "contrast": '<circle cx="12" cy="12" r="8.500"/><path d="M12 7a5 5 0 0 1 0 10z" fill="currentColor"/>',
     "nightlight": MOON, "bell": BELL, "bell-off": BELL + SLASH,
     "awake": p("M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z", "M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16", "M8.5 3v2.5", "M12.5 3v2.5"),
     "plane": p("M10.5 13.5 3 11l1.3-1.3 7 .3 4.6-4.6c1-1 2.6-1.4 3.2-.8s.2 2.200-.8 3.200L13.700 12.400l.3 7L12.700 20.700z"),

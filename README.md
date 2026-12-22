@@ -35,7 +35,7 @@ Then log out and back in. To go back: `./uninstall.sh`.
 - **Glass**: blur and edge refraction on panels, popups, menus and titlebars, drawn by the [kwin-effects-glass](https://github.com/4v3ngR/kwin-effects-glass) engine by 4v3ngR.
 - **Top bar**: a short floating capsule on the empty desktop. Smaller windows leave it alone; under a maximized window it joins the screen edge and takes the colour of that app. It holds a system menu, the global menu of the active app, the control island, the tray, and network, sound and battery status.
 - **Control island**: the clock in the middle of the bar opens a panel with four tabs.
-  - *Controls*: Wi-Fi, Bluetooth, sound, brightness, media, power and shortcuts.
+  - *Controls*: Wi-Fi, Bluetooth, sound, brightness, media, power, the dark or light look, and shortcuts.
   - *Today*: weather, a to-do list and a focus timer.
   - *Notifications*: everything you received, grouped by app, and Do Not Disturb.
   - *System*: processor, memory, storage, network and battery.
