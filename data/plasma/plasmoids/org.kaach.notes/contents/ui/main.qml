@@ -18,7 +18,7 @@ PlasmoidItem {
     // The checklist is the one in the island's Today page. The note belongs to this widget.
     Settings {
         id: store
-        category: "Widget" + Plasmoid.id
+        category: "Widget" + (Plasmoid.configuration.noteId || Plasmoid.id) // a widget that was moved or switched off gets its note back
         location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/kaach-notesrc"
         property string note: ""
         property int page: 0
@@ -39,13 +39,17 @@ PlasmoidItem {
         Layout.preferredHeight: 320
         spacing: 8
 
-        function save() {
+        function save(was) { // "was" is what Undo brings back; any other change ends the offer
             const next = [];
             for (let i = 0; i < rows.count; ++i) {
                 next.push({ text: rows.get(i).label, done: rows.get(i).done });
             }
             mine = JSON.stringify(next.filter(t => t.text.trim()));
             Shared.tasksJson = mine;
+            undo = was ?? "";
+            if (undo) {
+                forget.restart();
+            }
         }
         function load() {
             mine = Shared.tasksJson;
@@ -68,32 +72,36 @@ PlasmoidItem {
             }
             next.forEach((t, i) => rows.setProperty(i, "done", t.done));
         }
-        function keep() {
-            undo = Shared.tasksJson;
-            forget.restart();
-        }
         function remove(i) {
-            keep();
+            const was = Shared.tasksJson;
             rows.remove(i);
-            save();
+            save(was);
         }
         function clearDone() {
-            keep();
+            const was = Shared.tasksJson;
             for (let i = rows.count - 1; i >= 0; --i) {
                 if (rows.get(i).done) {
                     rows.remove(i);
                 }
             }
-            save();
+            save(was);
         }
 
         ListModel { id: rows }
         Shade { applet: root }
         Component.onCompleted: load()
+        Connections { // the note of an earlier widget arrives just after this one is made
+            target: Plasmoid.configuration
+            function onNoteIdChanged() {
+                note.text = store.note;
+                tabs.current = store.page;
+            }
+        }
         Connections {
             target: Shared
             function onTasksChanged() { // not onTasksJsonChanged: that one comes before `tasks` is up to date
                 if (Shared.tasksJson !== card.mine) { // changed in the island
+                    card.undo = "";
                     card.load();
                 }
             }
@@ -207,7 +215,7 @@ PlasmoidItem {
                                 anchors.centerIn: parent
                                 width: 24
                                 height: 24
-                                tint: task.done ? "#34c97e" : Qt.rgba(1, 1, 1, tick.hovered ? 0.34 : 0.16)
+                                tint: task.done ? "#34c97e" : Shared.ink(Kirigami.Theme.textColor, tick.hovered ? 0.34 : 0.16)
                                 Glyph {
                                     anchors.centerIn: parent
                                     size: 14
@@ -224,7 +232,7 @@ PlasmoidItem {
                                     radius: height / 2
                                     color: "transparent"
                                     border.width: tick.visualFocus ? 2 : task.done ? 0 : 1.2
-                                    border.color: tick.visualFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.55)
+                                    border.color: tick.visualFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.55)
                                 }
                             }
                         }
@@ -262,6 +270,7 @@ PlasmoidItem {
                         onActiveFocusChanged: {
                             if (activeFocus) {
                                 before = task.label;
+                                text = text; // unbound, or the draft save would write back into the line being typed
                             } else if (store()) {
                                 text = Qt.binding(() => task.label);
                             } else {
@@ -319,9 +328,9 @@ PlasmoidItem {
             }
             background: Rectangle {
                 radius: height / 2
-                color: Qt.rgba(0.03, 0.04, 0.07, entry.activeFocus ? 0.5 : 0.30)
+                color: Shared.pane(Kirigami.Theme.textColor, entry.activeFocus ? 0.5 : 0.30)
                 border.width: entry.activeFocus ? 2 : 1
-                border.color: entry.activeFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.16)
+                border.color: entry.activeFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.16)
                 Glyph { x: 13; anchors.verticalCenter: parent.verticalCenter; size: 15; name: "plus"; opacity: 0.8 }
             }
         }
@@ -351,9 +360,9 @@ PlasmoidItem {
                 Component.onDestruction: store.note = text
                 background: Rectangle {
                     radius: 18
-                    color: Qt.rgba(0.03, 0.04, 0.07, note.activeFocus ? 0.20 : 0.12)
+                    color: Shared.pane(Kirigami.Theme.textColor, note.activeFocus ? 0.20 : 0.12)
                     border.width: 1
-                    border.color: note.activeFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.14)
+                    border.color: note.activeFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.14)
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                 }
             }

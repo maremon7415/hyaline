@@ -36,7 +36,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 56
             implicitHeight: 56
-            Glyph { anchors.centerIn: parent; size: 28; name: "cloud-sun"; color: "#ffc95c" }
+            Glyph { anchors.centerIn: parent; size: 28; name: "cloud-sun"; color: Shared.tint(1, 1, Kirigami.Theme.textColor) }
         }
         PC.Label {
             Layout.fillWidth: true
@@ -63,9 +63,9 @@ Item {
             text: Shared.city
             background: Rectangle {
                 radius: height / 2
-                color: Qt.rgba(0, 0, 0, 0.28)
+                color: Shared.well(Kirigami.Theme.textColor, 0.28)
                 border.width: field.activeFocus ? 2 : 1
-                border.color: field.activeFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.08)
+                border.color: field.activeFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.08)
             }
             onAccepted: {
                 Shared.setCity(text);
@@ -141,7 +141,7 @@ Item {
             Glyph {
                 size: 52
                 name: face.w ? Shared.glyph(face.w.current.weather_code, face.w.current.is_day) : "cloud"
-                color: face.w ? Shared.tint(face.w.current.weather_code, face.w.current.is_day) : "white"
+                color: face.w ? Shared.tint(face.w.current.weather_code, face.w.current.is_day, Kirigami.Theme.textColor) : Kirigami.Theme.textColor
             }
         }
         PC.Label {
@@ -163,7 +163,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: hours.height + 16
             radius: 12
-            color: Qt.rgba(0, 0, 0, 0.18)
+            color: Shared.well(Kirigami.Theme.textColor, 0.18)
             Row {
                 id: hours
                 anchors.centerIn: parent
@@ -184,8 +184,8 @@ Item {
                         Glyph {
                             anchors.horizontalCenter: parent.horizontalCenter
                             size: 17
-                            name: Shared.glyph(face.w.hourly.weather_code[hour.index], face.w.hourly.is_day[hour.index])
-                            color: Shared.tint(face.w.hourly.weather_code[hour.index], face.w.hourly.is_day[hour.index])
+                            name: Shared.glyph(face.w.hourly.weather_code[hour.index], face.w.hourly.is_day[hour.index], Kirigami.Theme.textColor)
+                            color: Shared.tint(face.w.hourly.weather_code[hour.index], face.w.hourly.is_day[hour.index], Kirigami.Theme.textColor)
                         }
                         PC.Label {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -221,8 +221,8 @@ Item {
                 }
                 Glyph {
                     size: 16
-                    name: Shared.glyph(face.w.daily.weather_code[day.index], true)
-                    color: Shared.tint(face.w.daily.weather_code[day.index], true)
+                    name: Shared.glyph(face.w.daily.weather_code[day.index], true, Kirigami.Theme.textColor)
+                    color: Shared.tint(face.w.daily.weather_code[day.index], true, Kirigami.Theme.textColor)
                 }
                 PC.Label { Layout.preferredWidth: 22; horizontalAlignment: Text.AlignRight; text: Math.round(day.min) + "°"; font.pixelSize: 11; opacity: 0.6 }
                 Rectangle {
@@ -230,7 +230,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 4
                     radius: 2
-                    color: Qt.rgba(1, 1, 1, 0.10)
+                    color: Shared.ink(Kirigami.Theme.textColor, 0.10)
                     readonly property real span: Math.max(1, days.high - days.low)
                     Rectangle {
                         x: track.width * (day.min - days.low) / track.span

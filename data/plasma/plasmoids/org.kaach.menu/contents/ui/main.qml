@@ -20,6 +20,8 @@ PlasmoidItem {
             appName = tasks.data(i, TaskManager.AbstractTasksModel.AppName);
         } else if (tasks.count === 0) {
             appName = "";
+        } else if (![...Array(tasks.count).keys()].some(n => tasks.data(tasks.index(n, 0), TaskManager.AbstractTasksModel.AppName) === appName)) {
+            appName = ""; // closed, and the rest is minimized
         } // otherwise a panel popup took focus: keep naming the app behind it
     }
     function run(command) {
@@ -160,8 +162,8 @@ PlasmoidItem {
         Entry { glyph: "monitor"; text: i18n("About This Computer"); onClicked: KCM.KCMLauncher.openSystemSettings("kcm_about-distro") }
         Line {}
         Entry { glyph: "palette"; text: i18n("Customize Kaach…"); onClicked: { customize.active = true; customize.item.open(); } }
-        Entry { glyph: "settings"; text: i18n("System Settings…"); onClicked: root.run("systemsettings") }
-        Entry { glyph: "bag"; text: i18n("Software…"); onClicked: root.run("plasma-discover") }
+        Entry { glyph: "settings"; text: i18n("System Settings…"); onClicked: root.run("kstart --application systemsettings >/dev/null 2>&1") }
+        Entry { glyph: "bag"; text: i18n("Software…"); onClicked: root.run("kstart --application org.kde.discover >/dev/null 2>&1") }
         Entry { glyph: "search"; text: i18n("Search…"); shortcut: "Alt+Space"; onClicked: root.run("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display") }
         Line {}
         Entry { glyph: "stop"; text: i18n("Force Quit a Window…"); onClicked: root.run("gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.killWindow") }

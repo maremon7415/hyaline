@@ -5,21 +5,30 @@ Run after changing a design token below; the output is committed so users never 
 """
 import json
 import random
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 # --- design tokens -----------------------------------------------------------
-BASE = "22,24,31"        # glass tint and window background
-VIEW = "28,31,39"        # text areas, lists
-RAISED = "42,46,57"      # buttons
-TEXT = "238,241,247"
-MUTED = "154,162,178"
-ACCENT = "79,157,255"
-RED, AMBER, GREEN = "255,99,92", "255,190,71", "61,206,109"
+DARK = SimpleNamespace(
+    BASE="22,24,31",        # glass tint and window background
+    VIEW="28,31,39",        # text areas, lists
+    RAISED="42,46,57",      # buttons
+    TEXT="238,241,247", MUTED="154,162,178", ACCENT="79,157,255",
+    RED="255,99,92", AMBER="255,190,71", GREEN="61,206,109", VISITED="176,148,255",
+    VIEW2="32,35,44", RAISED2="50,55,68")   # the second colour of striped lists and pressed buttons
+LIGHT = SimpleNamespace(
+    BASE="244,246,250", VIEW="255,255,255", RAISED="228,232,240",
+    TEXT="24,27,36", MUTED="88,96,113", ACCENT="20,104,224",
+    RED="204,44,40", AMBER="152,88,0", GREEN="20,122,58", VISITED="118,72,208",
+    VIEW2="247,249,252", RAISED2="216,221,232")
+BASE, VIEW, RAISED, TEXT, MUTED, ACCENT, RED, AMBER, GREEN = (
+    getattr(DARK, k) for k in "BASE VIEW RAISED TEXT MUTED ACCENT RED AMBER GREEN".split())
 R_POPUP, R_DOCK, R_TIP, R_BAR = 18, 20, 10, 17
 
 
@@ -153,14 +162,16 @@ def trash():
 
 
 # --- Plasma FrameSvg ----------------------------------------------------------
-CSS = ('<defs><style id="current-color-scheme" type="text/css">'
-       f'.ColorScheme-Background{{color:rgb({BASE});}}.ColorScheme-Text{{color:rgb({TEXT});}}'
-       f'.ColorScheme-Highlight{{color:rgb({ACCENT});}}</style></defs>')
+def css(t):
+    return ('<defs><style id="current-color-scheme" type="text/css">'
+            f'.ColorScheme-Background{{color:rgb({t.BASE});}}.ColorScheme-Text{{color:rgb({t.TEXT});}}'
+            f'.ColorScheme-Highlight{{color:rgb({t.ACCENT});}}</style></defs>')
 
 
 class Sheet:
     """Collects FrameSvg elements, laid out left to right so nothing overlaps."""
     theme = "Kaach"
+    tokens = DARK
 
     def __init__(self):
         self.x, self.out, self.defs = 10, [], []
@@ -177,7 +188,8 @@ class Sheet:
         pre = prefix + "-" if prefix else ""
         t, b = rim
         # "Smoke" is a fixed mid grey: it lifts dark backgrounds and dims white ones, so white marks stay visible.
-        fixed = {"Smoke": "#8a92a4", "Shade": "#000"}.get(cls)
+        fixed = {"Smoke": "#8a92a4", "Shade": "#000"} if self.tokens is DARK else {"Smoke": "#eef2f9", "Shade": "#fff"}
+        fixed = fixed.get(cls)
         paint = f'fill="{fixed}" fill-opacity="{fill}"' if fixed else f'class="ColorScheme-{cls}" fill="currentColor" fill-opacity="{fill}"'
         e = 16  # edge tile length
         gid = f"g{len(self.defs)}"
@@ -209,6 +221,7 @@ class Sheet:
 
     def shadow(self, s, r, alpha):
         """Soft drop shadow of size s around a frame with corner radius r, hollow inside the curve."""
+        alpha *= .5 if self.tokens is LIGHT else 1  # on a bright desktop the same shadow looks like dirt
         R = s + r
         stops = lambda lo: "".join(
             f'<stop offset="{lo + (1 - lo) * i / 8:.4f}" stop-opacity="{alpha * (1 - i / 8) ** 2.4:.4f}"/>' for i in range(9))
@@ -228,17 +241,17 @@ class Sheet:
 
     def save(self, *paths):
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.x}" height="120" viewBox="0 0 {self.x} 120">'
-               f'{CSS}<defs>{"".join(self.defs)}</defs>{"".join(self.out)}</svg>\n')
+               f'{css(self.tokens)}<defs>{"".join(self.defs)}</defs>{"".join(self.out)}</svg>\n')
         for path in paths:
             write(f"plasma/desktoptheme/{self.theme}/{path}", svg)
 
 
-def panel(fill, shade=(.52, .30)):
+def panel(fill, shade=.30):
     s = Sheet()
     if fill < 1:
         # Top bar: no surface of its own. The engine colours it while attached, kit/BarShape.qml draws "pill" while it floats.
         s.frame("north", R_BAR, .04, (2, 10, 2, 10), cls="Shade", mask=True)
-        s.frame("pill", R_BAR, shade[1], None, cls="Shade", rim=(.46, .16))
+        s.frame("pill", R_BAR, shade, None, cls="Shade", rim=(.46, .16))
     else:
         s.frame("north", 2, 1, (2, 10, 2, 10), mask=True)
     # Dock and any other edge: a floating capsule.
@@ -265,8 +278,9 @@ def tasks():
     # The bottom edge is stretched across the icon, so the running mark is a short centred bar.
     r = 13
     dot = lambda c, a: f'<rect x="4" y="{r - 3}" width="8" height="3" rx="1.5" fill="rgb({c})" fill-opacity="{a}"/>'
-    for name, fill, bottom in (("normal", 0, dot(TEXT, .45)), ("minimized", 0, dot(TEXT, .22)), ("hover", .10, None),
-                               ("focus", .13, dot(ACCENT, 1)), ("attention", .16, dot("255,190,71", 1)), ("progress", .22, None)):
+    t = s.tokens
+    for name, fill, bottom in (("normal", 0, dot(t.TEXT, .45)), ("minimized", 0, dot(t.TEXT, .22)), ("hover", .10, None),
+                               ("focus", .13, dot(t.ACCENT, 1)), ("attention", .16, dot(t.AMBER, 1)), ("progress", .22, None)):
         s.frame(name, r, fill, (5, 5, 5, 5), cls="Text", bottom=bottom)
     s.hint("hint-stretch-borders")
     s.save("widgets/tasks.svg")
@@ -280,15 +294,19 @@ def tabbar():
     s.save("widgets/tabbar.svg")
 
 
-# Glass looks offered in "Customize Kaach": panel, popup, widget and tooltip tint, then the top bar's shade.
+# Glass looks offered in "Customize Kaach": dock, popup, widget and tooltip tint, then the top bar's shade.
 # App windows get theirs from kaach/look.sh, the titlebar from the same place.
-LOOKS = {"Kaach": (.30, .38, .60, .55, (.52, .30)),
-         "KaachClear": (.14, .20, .42, .42, (.34, .12)),
-         "KaachTinted": (.58, .70, .82, .80, (.74, .56))}
+# The light ones are denser: dark text over somebody's dark window needs more milk than white text needs smoke.
+LOOKS = {"Kaach": (DARK, .30, .38, .60, .55, .30),
+         "KaachClear": (DARK, .14, .20, .42, .42, .12),
+         "KaachTinted": (DARK, .58, .70, .82, .80, .56),
+         "KaachLight": (LIGHT, .38, .58, .68, .74, .46),
+         "KaachLightClear": (LIGHT, .22, .40, .52, .60, .30),
+         "KaachLightTinted": (LIGHT, .62, .80, .86, .88, .70)}
 
 
-def plasma_theme(name, dock, sheet, card, tip, shade):
-    Sheet.theme = name
+def plasma_theme(name, tokens, dock, sheet, card, tip, shade):
+    Sheet.theme, Sheet.tokens = name, tokens
     panel(dock, shade).save("widgets/panel-background.svg", "translucent/widgets/panel-background.svg")
     panel(1).save("solid/widgets/panel-background.svg", "opaque/widgets/panel-background.svg")
     popup(sheet, R_POPUP, 12, 40).save("dialogs/background.svg", "translucent/dialogs/background.svg")
@@ -301,7 +319,7 @@ def plasma_theme(name, dock, sheet, card, tip, shade):
     tasks()
     tabbar()
     write(f"plasma/desktoptheme/{name}/metadata.json", json.dumps({
-        "KPlugin": {"Id": name, "Name": name.replace("Kaach", "Kaach ").strip(), "Description": "Liquid glass panels and popups",
+        "KPlugin": {"Id": name, "Name": re.sub(r"(?<!^)(?=[A-Z])", " ", name), "Description": "Liquid glass panels and popups",
                     "License": "GPL-3.0-or-later", "Version": "0.1.0", "Category": ""},
         "X-Plasma-API": "5.0"}, indent=4) + "\n")
     write(f"plasma/desktoptheme/{name}/plasmarc",
@@ -309,34 +327,35 @@ def plasma_theme(name, dock, sheet, card, tip, shade):
 
 
 # --- colours ------------------------------------------------------------------
-def colours():
-    fg = {"ForegroundActive": ACCENT, "ForegroundInactive": MUTED, "ForegroundLink": ACCENT, "ForegroundNegative": RED,
-          "ForegroundNeutral": AMBER, "ForegroundNormal": TEXT, "ForegroundPositive": GREEN, "ForegroundVisited": "176,148,255",
-          "DecorationFocus": ACCENT, "DecorationHover": ACCENT}
-    sets = {"Window": (BASE, VIEW), "View": (VIEW, "32,35,44"), "Button": (RAISED, "50,55,68"), "Tooltip": (VIEW, BASE),
-            "Complementary": (BASE, VIEW), "Header": (BASE, VIEW), "Selection": ("41,113,212", "52,130,232")}
-    out = ["[General]\nColorScheme=KaachDark\nName=Kaach Dark\nshadeSortColumn=true\n",
+def foregrounds(t):
+    return {"ForegroundActive": t.ACCENT, "ForegroundInactive": t.MUTED, "ForegroundLink": t.ACCENT, "ForegroundNegative": t.RED,
+            "ForegroundNeutral": t.AMBER, "ForegroundNormal": t.TEXT, "ForegroundPositive": t.GREEN, "ForegroundVisited": t.VISITED,
+            "DecorationFocus": t.ACCENT, "DecorationHover": t.ACCENT}
+
+
+def colours(name, t):
+    sets = {"Window": (t.BASE, t.VIEW), "View": (t.VIEW, t.VIEW2), "Button": (t.RAISED, t.RAISED2), "Tooltip": (t.VIEW, t.BASE),
+            "Complementary": (t.BASE, t.VIEW), "Header": (t.BASE, t.VIEW), "Selection": ("41,113,212", "52,130,232")}
+    out = [f"[General]\nColorScheme={name}\nName={name.replace('Kaach', 'Kaach ')}\nshadeSortColumn=true\n",
            "[KDE]\ncontrast=2\n",
-           f"[WM]\nactiveBackground={BASE}\nactiveBlend={TEXT}\nactiveForeground={TEXT}\n"
-           f"inactiveBackground={BASE}\ninactiveBlend={MUTED}\ninactiveForeground={MUTED}\n"]
+           f"[WM]\nactiveBackground={t.BASE}\nactiveBlend={t.TEXT}\nactiveForeground={t.TEXT}\n"
+           f"inactiveBackground={t.BASE}\ninactiveBlend={t.MUTED}\ninactiveForeground={t.MUTED}\n"]
+    scheme = name
     for name, (normal, alt) in sets.items():
-        c = dict(fg)
+        c = foregrounds(t)
         if name == "Selection":
             c.update(ForegroundNormal="255,255,255", ForegroundActive="255,255,255", ForegroundInactive="214,229,250", ForegroundLink="255,255,255")
         lines = [f"BackgroundNormal={normal}", f"BackgroundAlternate={alt}"] + [f"{k}={v}" for k, v in c.items()]
         out.append(f"[Colors:{name}]\n" + "\n".join(sorted(lines)) + "\n")
     for name, amount in (("Disabled", ".35"), ("Inactive", "0")):
-        out.append(f"[ColorEffects:{name}]\nColor=22,24,31\nColorAmount=0\nColorEffect=0\nContrastAmount={amount}\nContrastEffect=1\nIntensityAmount=0\nIntensityEffect=0\n")
-    write("color-schemes/KaachDark.colors", "\n".join(out))
+        out.append(f"[ColorEffects:{name}]\nColor={t.BASE}\nColorAmount=0\nColorEffect=0\nContrastAmount={amount}\nContrastEffect=1\nIntensityAmount=0\nIntensityEffect=0\n")
+    write(f"color-schemes/{scheme}.colors", "\n".join(out))
 
 
 # --- wallpaper: folded sheets of light, so the glass has edges to bend ---------
-def wallpaper():
+def wallpaper(folder, sky, shade, depth, sheets):
     rnd = random.Random(11)
     w, h = 2560, 1440
-    # back to front: left, middle, right colour
-    sheets = [("#1b2a7a", "#2b2a92", "#4a2a96"), ("#2447c4", "#4a3fd0", "#7b3fc4"), ("#2f7bf0", "#6a55e6", "#b04fc0"), ("#49b4f5", "#8a7af5", "#ee6a8c"),
-              ("#2f8cf0", "#a065ea", "#ff8f7a"), ("#1d5fd8", "#6b4fd8", "#e0607e"), ("#163fa6", "#4437ac", "#8a3f9e"), ("#0f2768", "#25277c", "#43246e")]
     grads, body = "", ""
     for i, (left, mid, right) in enumerate(sheets):
         y0 = 120 + i * 185
@@ -348,13 +367,13 @@ def wallpaper():
         shape = f"{d}L{w + 800} {h + 900}L-400 {h + 900}Z"
         grads += (f'<linearGradient id="c{i}"><stop offset=".05" stop-color="{left}"/><stop offset=".5" stop-color="{mid}"/><stop offset=".9" stop-color="{right}"/></linearGradient>'
                   f'<linearGradient id="d{i}" gradientUnits="userSpaceOnUse" x1="0" y1="{y0 - 120}" x2="90" y2="{y0 + 330}">'
-                  '<stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="#0a0f2c" stop-opacity="0"/>'
-                  '<stop offset="1" stop-color="#0a0f2c" stop-opacity=".45"/></linearGradient>')
+                  '<stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".3" stop-color="'
+                  f'{shade}" stop-opacity="0"/><stop offset="1" stop-color="{shade}" stop-opacity="{depth}"/></linearGradient>')
         body += (f'<path d="{shape}" fill="url(#c{i})"/><path d="{shape}" fill="url(#d{i})"/>'
                  f'<path d="{d}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}"><defs>{grads}</defs>'
-           f'<rect width="{w}" height="{h}" fill="#141c52"/>{body}</svg>')
-    out = DATA / "wallpapers/Kaach/contents/images/2560x1440.jpg"
+           f'<rect width="{w}" height="{h}" fill="{sky}"/>{body}</svg>')
+    out = DATA / f"wallpapers/Kaach/contents/{folder}/2560x1440.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", suffix=".svg") as f:
         f.write(svg)
@@ -401,6 +420,13 @@ if __name__ == "__main__":
     trash()
     for look in LOOKS.items():
         plasma_theme(look[0], *look[1])
-    colours()
+    colours("KaachDark", DARK)
+    colours("KaachLight", LIGHT)
     shaders()
-    wallpaper()
+    # back to front: left, middle, right colour. Plasma shows "images_dark" while the colour scheme is dark.
+    wallpaper("images_dark", "#141c52", "#0a0f2c", .45, [
+        ("#1b2a7a", "#2b2a92", "#4a2a96"), ("#2447c4", "#4a3fd0", "#7b3fc4"), ("#2f7bf0", "#6a55e6", "#b04fc0"), ("#49b4f5", "#8a7af5", "#ee6a8c"),
+        ("#2f8cf0", "#a065ea", "#ff8f7a"), ("#1d5fd8", "#6b4fd8", "#e0607e"), ("#163fa6", "#4437ac", "#8a3f9e"), ("#0f2768", "#25277c", "#43246e")])
+    wallpaper("images", "#dfe9fb", "#6f86c9", .30, [
+        ("#cfe2ff", "#d9dcff", "#ecd9fb"), ("#b5d6ff", "#c9c8ff", "#e6c6f5"), ("#9ccbff", "#bdb8fb", "#efbfe2"), ("#a9dcff", "#c4bcff", "#ffc4cf"),
+        ("#8fc6ff", "#c8b2fb", "#ffc9b8"), ("#86b8fb", "#b1a6f5", "#f7b3c4"), ("#7ba6ee", "#a19bea", "#d9a6dc"), ("#7194dc", "#928fdc", "#b795cf")])

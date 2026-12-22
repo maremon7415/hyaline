@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
+import "../../../../../kaach/kit"
 
 // Name label with a small tail, like the one over the macOS dock.
 Item {
@@ -19,7 +20,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: Qt.alpha(Kirigami.Theme.backgroundColor, 0.94)
-            strokeColor: Qt.rgba(1, 1, 1, 0.16)
+            strokeColor: Shared.ink(Kirigami.Theme.textColor, 0.16)
             strokeWidth: 1
             startX: 9
             startY: 0.5

@@ -142,7 +142,7 @@ Row {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeWidth: 2.5
-            strokeColor: Qt.rgba(1, 1, 1, 0.18)
+            strokeColor: Shared.ink(Kirigami.Theme.textColor, 0.18)
             fillColor: "transparent"
             PathAngleArc { centerX: 8; centerY: 8; radiusX: 6.5; radiusY: 6.5; startAngle: 0; sweepAngle: 360 }
         }

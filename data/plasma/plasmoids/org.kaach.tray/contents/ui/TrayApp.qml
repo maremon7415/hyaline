@@ -63,8 +63,8 @@ TrayCell {
             ask("Scroll", [new DBus.int32(wheel.angleDelta.y), "vertical"], "(is)");
         }
     }
+    activeFocusOnTab: !tucked || tray.unfolded
     Keys.onReturnPressed: use()
-    Keys.onSpacePressed: use()
     Keys.onMenuPressed: openMenu()
 
     PlasmaCore.ToolTipArea {

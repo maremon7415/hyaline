@@ -59,7 +59,7 @@ PlasmoidItem {
             visible: text.length > 0
             // Machines without a sensor simply lose that half.
             text: [Stats.heat.number ? i18n("CPU %1°", Math.round(Stats.heat.number)) : "", gpuHeat.number ? i18n("Graphics %1°", Math.round(gpuHeat.number)) : ""].filter(Boolean).join("   ·   ")
-            color: Math.max(Stats.heat.number, gpuHeat.number) >= 90 ? "#ffd08a" : Kirigami.Theme.textColor
+            color: Math.max(Stats.heat.number, gpuHeat.number) >= 90 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
             font.pixelSize: 11
             font.features: { "tnum": 1 }
             elide: Text.ElideRight

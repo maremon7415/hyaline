@@ -299,7 +299,7 @@ PlasmoidItem {
                                 sourceComponent: Drop {
                                     width: grid.bead
                                     height: grid.bead
-                                    tint: day.isToday ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.22)
+                                    tint: day.isToday ? Kirigami.Theme.highlightColor : Shared.ink(Kirigami.Theme.textColor, 0.22)
                                 }
                             }
                             Rectangle {
@@ -309,7 +309,7 @@ PlasmoidItem {
                                 radius: width / 2
                                 readonly property bool ringed: grid.activeFocus && grid.byKey && day.date.toDateString() === card.shown.toDateString()
                                 visible: pointer.index === day.index || ringed
-                                color: Qt.rgba(1, 1, 1, pointer.index === day.index ? 0.16 : 0)
+                                color: Shared.ink(Kirigami.Theme.textColor, pointer.index === day.index ? 0.16 : 0)
                                 border.width: ringed ? 2 : 0
                                 border.color: Kirigami.Theme.focusColor
                             }
@@ -400,7 +400,7 @@ PlasmoidItem {
                         font.weight: Font.DemiBold
                     }
                     PC.Label {
-                        text: root.picked ? root.away(root.picked) : i18n("Week %1", month.currentWeek())
+                        text: root.picked ? root.away(root.picked) : i18n("Week %1", (root.today, month.currentWeek()))
                         font.pixelSize: 12
                         opacity: 0.82
                     }

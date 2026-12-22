@@ -129,7 +129,7 @@ PlasmaCore.AppletPopup {
         FocusScope {
             id: page
 
-            readonly property real most: Screen.desktopAvailableHeight - 80
+            readonly property real most: (menu.visualParent?.Screen.height ?? Screen.height) - 120 // of this screen, not of all together
             x: -6
             y: -6
             width: Math.max(200, Math.min(380, Math.max(list.natural, head.visible ? head.implicitWidth : 0)))
@@ -158,7 +158,7 @@ PlasmaCore.AppletPopup {
                 Rectangle {
                     anchors { fill: parent; bottomMargin: 4 }
                     radius: 12
-                    color: "white"
+                    color: Kirigami.Theme.textColor
                     opacity: over.containsMouse ? 0.12 : 0
                 }
                 Glyph {

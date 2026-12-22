@@ -11,9 +11,35 @@ get() { printf '%s\t%s\n' "$1" "$(kreadconfig6 --file "$2" --group "$3" --key "$
 put() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
 kwin() { gdbus call --session --dest org.kde.KWin --object-path "$1" --method "$2" "${@:3}" >/dev/null; }
 
+# dark, light or auto
+mode() {
+    [ "$(kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel)" != true ] || { echo auto; return; }
+    case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in KaachLight) echo light ;; *) echo dark ;; esac
+}
+# Kaach, KaachClear or KaachTinted: the light twins are KaachLight, KaachLightClear and KaachLightTinted
+glass() {
+    local name
+    name=$(kreadconfig6 --file plasmarc --group Theme --key name --default Kaach)
+    echo "${name/KaachLight/Kaach}"
+}
+# KDE applies a whole package when day turns to night, so both packages have to carry what was chosen here.
+remember() {
+    local light file side
+    for light in '' Light; do
+        file=$here/../plasma/look-and-feel/org.kaach.$([ -n "$light" ] && echo light || echo dark)/contents/defaults
+        [ -w "$file" ] || continue
+        kwriteconfig6 --file "$file" --group plasmarc --group Theme --key name "Kaach$light${1#Kaach}"
+        for side in Left Right; do
+            kwriteconfig6 --file "$file" --group kwinrc --group org.kde.kdecoration2 --key "ButtonsOn$side" \
+                "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key "ButtonsOn$side")"
+        done
+    done
+}
+
 read_all() {
     get accent kdeglobals General AccentColor 79,157,255
-    get look plasmarc Theme name Kaach
+    printf 'mode\t%s\n' "$(mode)"
+    printf 'look\t%s\n' "$(glass)"
     get blur kwinrc Effect-blurplus BlurStrength 6
     get refraction kwinrc Effect-blurplus RefractionStrength 14
     get saturation kwinrc Effect-blurplus Saturation 1.12
@@ -25,28 +51,33 @@ read_all() {
     get speed kdeglobals KDE AnimationDurationFactor 1
 }
 
-# Kvantum has no accent or opacity setting, so the installed theme is copied with other numbers.
-# Running apps keep their look: Kvantum reads its theme when an app starts.
+# Kvantum has no accent or opacity setting, so the installed themes are copied with other numbers:
+# Kaach is the light one, KaachDark the dark one. Running apps keep their look: Kvantum reads its theme when an app starts.
 apps() {
-    local from=$here/Kvantum/Kaach to=$config/Kvantum/Kaach accent opacity fill hover
+    local from=$here/Kvantum/Kaach to=$config/Kvantum/Kaach accent opacity fill=41,113,212 hover=60,135,236 ink=20,104,224 v base tint own alpha
     [ -d "$from" ] && [ -d "$to" ] || return 0
     accent=$(kreadconfig6 --file kdeglobals --group General --key AccentColor --default 79,157,255)
     opacity=$(kreadconfig6 --file kwinrc --group org.kaach.decoration --key Opacity --default 0.64)
     [[ $accent =~ ^[0-9]+,[0-9]+,[0-9]+$ && $opacity =~ ^0?\.[0-9]+$ ]] || return 1
-    fill=41,113,212 hover=60,135,236
     if [ "$accent" != 79,157,255 ]; then
-        # White text sits on the fill: darken the accent until it reads at 4.5:1.
-        read -r fill hover < <(awk -F, '
+        # White text sits on the fill, and the light theme writes with the accent on milk: darken until both read at 4.5:1.
+        read -r fill hover ink < <(awk -F, '
             function lin(v) { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ^ 2.4 }
-            { k = 1; while (1.05 / (.2126 * lin($1 * k) + .7152 * lin($2 * k) + .0722 * lin($3 * k) + .05) < 4.5) k -= .02
-              h = k + .08; if (h > 1) h = 1
-              printf "%d,%d,%d %d,%d,%d\n", $1 * k, $2 * k, $3 * k, $1 * h, $2 * h, $3 * h }' <<<"$accent")
+            function dim(ground,    k) { k = 1; while (ground / (.2126 * lin($1 * k) + .7152 * lin($2 * k) + .0722 * lin($3 * k) + .05) < 4.5) k -= .02; return k }
+            function rgb(k) { return sprintf("%d,%d,%d", $1 * k, $2 * k, $3 * k) }
+            { k = dim(1.05); h = k + .08; if (h > 1) h = 1
+              print rgb(k), rgb(h), rgb(dim(.97)) }' <<<"$accent")
     fi
-    sed -e "s/rgb(79,157,255)/rgb($accent)/g; s/rgb(60,135,236)/rgb($hover)/g; s/rgb(41,113,212)/rgb($fill)/g" \
-        -e "s/fill=\"rgb(22,24,31)\" fill-opacity=\"0.64\"/fill=\"rgb(22,24,31)\" fill-opacity=\"$opacity\"/g" "$from/Kaach.svg" >"$to/Kaach.svg"
-    # shellcheck disable=SC2086
-    sed -e "s/^highlight.color=.*/highlight.color=$(printf '#%02x%02x%02x' ${fill//,/ })/" \
-        -e "s/^\(window.color=#......\).*/\1$(awk -v a="$opacity" 'BEGIN { printf "%02x", a * 255 + .5 }')/" "$from/Kaach.kvconfig" >"$to/Kaach.kvconfig"
+    for v in Kaach KaachDark; do
+        # base = the window tint, own = the accent as this theme draws it, alpha = its glass (milk needs .10 more than dark glass)
+        if [ "$v" = Kaach ]; then base=244,246,250 own=20,104,224 tint=$ink alpha=$(awk -v a="$opacity" 'BEGIN { a += .10; print (a > .96 ? .96 : a) }')
+        else base=22,24,31 own=79,157,255 tint=$accent alpha=$opacity; fi
+        sed -e "s/rgb($own)/rgb($tint)/g; s/rgb(60,135,236)/rgb($hover)/g; s/rgb(41,113,212)/rgb($fill)/g" \
+            -e "s/fill=\"rgb($base)\" fill-opacity=\"$([ "$v" = Kaach ] && echo 0.74 || echo 0.64)\"/fill=\"rgb($base)\" fill-opacity=\"$alpha\"/g" "$from/$v.svg" >"$to/$v.svg"
+        # shellcheck disable=SC2086
+        sed -e "s/^highlight.color=.*/highlight.color=$(printf '#%02x%02x%02x' ${fill//,/ })/" \
+            -e "s/^\(window.color=#......\).*/\1$(awk -v a="$alpha" 'BEGIN { printf "%02x", a * 255 + .5 }')/" "$from/$v.kvconfig" >"$to/$v.kvconfig"
+    done
 }
 
 set_all() {
@@ -75,8 +106,19 @@ set_all() {
             fi
             theme=1
             ;;
+        mode)
+            if [ "$2" = auto ]; then
+                kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel true
+            else
+                kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel false
+                plasma-apply-lookandfeel -a "org.kaach.$2" >/dev/null 2>&1
+            fi
+            theme=1
+            ;;
         look)
-            plasma-apply-desktoptheme "$2" >/dev/null
+            remember "$2"
+            case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in KaachLight) scheme=KaachLight${2#Kaach} ;; *) scheme=$2 ;; esac
+            plasma-apply-desktoptheme "$scheme" >/dev/null
             case $2 in KaachClear) set -- "$@" opacity 0.50 ;; KaachTinted) set -- "$@" opacity 0.84 ;; *) set -- "$@" opacity 0.64 ;; esac
             ;;
         opacity) put kwinrc org.kaach.decoration Opacity "$2"; windows=1 theme=1 ;;
@@ -106,7 +148,7 @@ set_all() {
         esac
         shift 2
     done
-    [ -z "$windows" ] || kwin /KWin org.kde.KWin.reconfigure
+    [ -z "$windows" ] || { remember "$(glass)"; kwin /KWin org.kde.KWin.reconfigure; }
     [ -z "$glass" ] || kwin /Effects org.kde.kwin.Effects.reconfigureEffect glass
     [ -z "$motion" ] || kwin /Effects org.kde.kwin.Effects.reconfigureEffect kaach_motion
     [ -z "$theme" ] || apps
@@ -115,5 +157,5 @@ set_all() {
 case $1 in
 read) read_all ;;
 set) shift; set_all "$@" ;;
-apps) apps ;;
+sync) remember "$(glass)"; apps ;;
 esac

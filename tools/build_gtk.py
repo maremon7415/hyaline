@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generates data/themes/Kaach, the GTK 3 and GTK 4 theme, from the tokens of build_assets.py.
 
-Only the differences from GTK's own dark theme are written here; that one is built into GTK and imported.
+gtk.css is the light look and gtk-dark.css the dark one: GTK takes the second while KDE says a dark colour scheme is in use.
+Only the differences from GTK's own theme are written here; that one is built into GTK and imported.
 themes/Kaach/gtk-4.0/kaach.css is also what ~/.config/gtk-4.0/gtk.css imports for libadwaita, which reads no theme.
 """
-from build_assets import ACCENT, AMBER, BASE, GREEN, R_POPUP, RAISED, RED, TEXT, VIEW, write
+from types import SimpleNamespace
+
+from build_assets import DARK, LIGHT, R_POPUP, write
 
 R_CTL, R_MENU, R_ITEM = 14, 14, 9   # as in build_kvantum.py
 SELECT = "41,113,212"               # Selection in build_assets.colours()
@@ -15,49 +18,102 @@ rgb = lambda c: f"rgb({c})"
 white = lambda a: f"rgba(255,255,255,{a})"
 black = lambda a: f"rgba(0,0,0,{a})"
 
-# KDE writes the live scheme and accent into colors.css under these names; the values here are the fallback.
-NAMED = "".join(f"@define-color {name} {rgb(value)};\n" for name, value in (
-    ("theme_selected_bg_color_breeze", SELECT), ("theme_selected_fg_color_breeze", "255,255,255"), ("theme_view_active_decoration_color_breeze", ACCENT)))
+def named(t):
+    """KDE writes the live scheme and accent into colors.css under these names; the values here are the fallback."""
+    return "".join(f"@define-color {name} {rgb(value)};\n" for name, value in (
+        ("theme_selected_bg_color_breeze", SELECT), ("theme_selected_fg_color_breeze", "255,255,255"), ("theme_view_active_decoration_color_breeze", t.ACCENT)))
+
+
 # The scheme's own selection blue gives white text 4.35:1; a touch darker clears 4.5.
 SEL_BG, SEL_FG, FOCUS = "mix(@theme_selected_bg_color_breeze, #000, .07)", "@theme_selected_fg_color_breeze", "@theme_view_active_decoration_color_breeze"
-
-# Glass without a blur behind it: a lit top edge, a soft gradient, a darker foot.
-PANE = f"linear-gradient(to bottom, {white(.075)}, {white(.02)})"
-CAP = f"background-image: linear-gradient(to bottom, {white(.12)}, {white(.07)}); box-shadow: inset 0 1px {white(.20)}, inset 0 0 0 1px {white(.08)}"
-CAP_HOVER = f"background-image: linear-gradient(to bottom, {white(.19)}, {white(.13)}); box-shadow: inset 0 1px {white(.28)}, inset 0 0 0 1px {white(.11)}"
-CAP_DOWN = f"background-image: linear-gradient(to bottom, {white(.24)}, {white(.20)}); box-shadow: inset 0 1px {white(.16)}, inset 0 0 0 1px {white(.14)}"
 ACCENT_CAP = f"background-image: linear-gradient(to bottom, {black(0)}, {black(.10)}); background-color: {SEL_BG}; color: {SEL_FG}; box-shadow: inset 0 1px {white(.34)}, inset 0 0 0 1px {white(.10)}"
-FIELD = f"background-image: none; background-color: {black(.24)}; border: none; box-shadow: inset 0 0 0 1px {white(.11)}"
-RIM = f"inset 0 1px {white(.30)}, inset 0 0 0 1px {white(.12)}"
 
 
-def gtk3():
-    lights = "\n".join(f"""headerbar button.titlebutton.{name}, .titlebar button.titlebutton.{name} {{ background-image: radial-gradient(circle closest-side, {rgb(c)} 78%, rgba({c},0) 88%); }}
-headerbar button.titlebutton.{name}:active, .titlebar button.titlebutton.{name}:active {{ background-image: radial-gradient(circle closest-side, shade({rgb(c)},.74) 78%, rgba({c},0) 88%); }}"""
-                       for name, c in (("minimize", AMBER), ("maximize", GREEN), ("close", RED)))
-    write("themes/Kaach/gtk-3.0/gtk.css", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
-{NAMED}
-@define-color theme_bg_color {rgb(BASE)};
-@define-color theme_fg_color {rgb(TEXT)};
-@define-color theme_base_color {rgb(VIEW)};
-@define-color theme_text_color {rgb(TEXT)};
+def cap(top, low, lit, rim):
+    return f"background-image: linear-gradient(to bottom, {top}, {low}); box-shadow: inset 0 1px {lit}, inset 0 0 0 1px {rim}"
+
+
+def skin(t, **kw):
+    """One look: the colour tokens plus what the stylesheets need that is not a plain token."""
+    s = SimpleNamespace(**vars(t), **kw)
+    # Glass without a blur behind it: a lit top edge, a soft gradient, a darker foot.
+    s.RIM = f"inset 0 1px {s.edge}, inset 0 0 0 1px {s.ink(.12)}"
+    return s
+
+
+# `ink` draws hairlines, separators and hover washes: white on dark glass, the text colour (and less of it) on milk.
+DARK_SKIN = skin(
+    DARK, ink=white, strong="#fff", edge=white(.30), top=white(.18), foot=black(.30), ring=white(.15),
+    shadow=black, PANE=f"linear-gradient(to bottom, {white(.075)}, {white(.02)})",
+    CAP=cap(white(.12), white(.07), white(.20), white(.08)), CAP_HOVER=cap(white(.19), white(.13), white(.28), white(.11)),
+    CAP_DOWN=cap(white(.24), white(.20), white(.16), white(.14)),
+    FIELD=f"background-image: none; background-color: {black(.24)}; border: none; box-shadow: inset 0 0 0 1px {white(.11)}",
+    field_off=black(.12), check_bg=white(.10), check_ring=white(.42),
+    sidebar="26,28,36", sidebar2="24,26,33", dialog="27,30,38", popover=DARK.VIEW, card=white(.06), card_shade=black(.22))
+
+ink = lambda a: f"rgba({LIGHT.TEXT},{round(a * .8, 3)})"
+LIGHT_SKIN = skin(
+    LIGHT, ink=ink, strong=f"rgb({LIGHT.TEXT})", edge=white(.95), top=white(.95), foot=ink(.14), ring=ink(.18),
+    shadow=lambda a: black(round(a * .45, 3)), PANE=f"linear-gradient(to bottom, {white(.70)}, {white(.25)})",
+    CAP=cap(white(.96), white(.72), white(1), ink(.18)), CAP_HOVER=cap(white(1), white(.94), white(1), ink(.26)),
+    CAP_DOWN=cap(ink(.14), ink(.10), ink(.06), ink(.22)),
+    FIELD=f"background-image: none; background-color: {white(.90)}; border: none; box-shadow: inset 0 0 0 1px {ink(.20)}",
+    field_off=ink(.05), check_bg=white(.92), check_ring=ink(.45),
+    sidebar="236,239,245", sidebar2="240,242,247", dialog=LIGHT.BASE, popover=LIGHT.VIEW, card=white(.80), card_shade=ink(.09))
+
+
+def adwaita(scheme, m):
+    """libadwaita's colours for one colour scheme: an app keeps its own while it is in the other."""
+    roles = {"window": m.BASE, "view": m.VIEW, "headerbar": m.BASE, "sidebar": m.sidebar, "secondary-sidebar": m.sidebar2, "dialog": m.dialog,
+             "popover": m.popover, "thumbnail": m.RAISED if m is DARK_SKIN else m.VIEW, "overview": m.BASE}
+    colours = "".join(f"    --{role}-bg-color: {rgb(c)}; --{role}-fg-color: {rgb(m.TEXT)};\n" for role, c in roles.items())
+    cap_on = "button" + "".join(f":not(.{c})" for c in "flat suggested-action destructive-action opaque circular osd link card combo close minimize maximize".split())
+    extra = f"  {cap_on}:checked, {cap_on}:active {{ {m.CAP_DOWN}; }}\n"  # or the cap would hide a pressed-in button
+    if m is not DARK_SKIN:  # the shared rules below draw the unfocused window buttons for dark
+        extra += f"  windowcontrols > button:backdrop > image {{ background-color: rgba({m.TEXT},.24); }}\n"
+    return f"""@media (prefers-color-scheme: {scheme}) {{
+  :root {{
+{colours}    --headerbar-backdrop-color: {rgb(m.BASE)}; --sidebar-backdrop-color: {rgb(m.BASE)}; --secondary-sidebar-backdrop-color: {rgb(m.BASE)};
+    --card-bg-color: {m.card}; --card-fg-color: {rgb(m.TEXT)}; --card-shade-color: {m.card_shade};
+    --accent-bg-color: {SEL_BG}; --accent-fg-color: {SEL_FG};
+    --window-radius: {R_POPUP}px;
+  }}
+  headerbar {{ background-image: {m.PANE}; }}
+  window.csd {{ box-shadow: 0 14px 40px {m.shadow(.44)}, 0 0 0 1px {m.ink(.05)}; outline: 1px solid {m.ring}; outline-offset: -1px; }}
+  popover > contents {{ background-image: {m.PANE}; box-shadow: {m.RIM}, 0 6px 22px {m.shadow(.38)}; }}
+  button:not(.flat):not(.suggested-action):not(.destructive-action):not(.opaque):not(.circular):not(.osd):not(.link):not(.card):not(.combo):not(.close):not(.minimize):not(.maximize) {{ {m.CAP}; }}
+  windowcontrols > button, headerbar button.flat {{ background-image: none; box-shadow: none; }}
+{extra}}}
+"""
+
+
+def gtk3(m, name, adwaita, extra=""):
+    lights = "\n".join(f"""headerbar button.titlebutton.{light}, .titlebar button.titlebutton.{light} {{ background-image: radial-gradient(circle closest-side, {rgb(c)} 78%, rgba({c},0) 88%); }}
+headerbar button.titlebutton.{light}:active, .titlebar button.titlebutton.{light}:active {{ background-image: radial-gradient(circle closest-side, shade({rgb(c)},.74) 78%, rgba({c},0) 88%); }}"""
+                       for light, c in (("minimize", DARK.AMBER), ("maximize", DARK.GREEN), ("close", DARK.RED)))
+    write(f"themes/Kaach/gtk-3.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Adwaita/{adwaita}");
+{named(m)}
+@define-color theme_bg_color {rgb(m.BASE)};
+@define-color theme_fg_color {rgb(m.TEXT)};
+@define-color theme_base_color {rgb(m.VIEW)};
+@define-color theme_text_color {rgb(m.TEXT)};
 @define-color theme_selected_bg_color {SEL_BG};
 @define-color theme_selected_fg_color {SEL_FG};
-@define-color borders {white(.10)};
-@define-color link_color {rgb(ACCENT)};
+@define-color borders {m.ink(.10)};
+@define-color link_color {rgb(m.ACCENT)};
 
-.background {{ background-color: {rgb(BASE)}; color: {rgb(TEXT)}; }}
-.view, iconview, textview text, treeview.view {{ background-color: {rgb(VIEW)}; color: {rgb(TEXT)}; }}
-.view:disabled, textview text:disabled {{ color: rgba({TEXT},.55); }}
-.sidebar, placessidebar list, stacksidebar list {{ background-color: transparent; border-color: {white(.08)}; }}
-decoration {{ border-radius: {R_POPUP}px {R_POPUP}px 0 0; box-shadow: 0 14px 40px {black(.44)}, 0 0 0 1px {white(.15)}; }}
-decoration:backdrop {{ box-shadow: 0 8px 26px {black(.28)}, 0 0 0 1px {white(.12)}; }}
+.background {{ background-color: {rgb(m.BASE)}; color: {rgb(m.TEXT)}; }}
+.view, iconview, textview text, treeview.view {{ background-color: {rgb(m.VIEW)}; color: {rgb(m.TEXT)}; }}
+.view:disabled, textview text:disabled {{ color: rgba({m.TEXT},.55); }}
+.sidebar, placessidebar list, stacksidebar list {{ background-color: transparent; border-color: {m.ink(.08)}; }}
+decoration {{ border-radius: {R_POPUP}px {R_POPUP}px 0 0; box-shadow: 0 14px 40px {m.shadow(.44)}, 0 0 0 1px {m.ring}; }}
+decoration:backdrop {{ box-shadow: 0 8px 26px {m.shadow(.28)}, 0 0 0 1px {m.ink(.12)}; }}
 .maximized decoration, .fullscreen decoration, .tiled decoration {{ border-radius: 0; }}
-.csd.popup decoration, tooltip.csd decoration {{ border-radius: {R_MENU}px; box-shadow: 0 6px 22px {black(.40)}; }}
+.csd.popup decoration, tooltip.csd decoration {{ border-radius: {R_MENU}px; box-shadow: 0 6px 22px {m.shadow(.40)}; }}
 
-headerbar, .titlebar:not(headerbar) {{ min-height: 44px; padding: 0 8px; border: none; border-radius: {R_POPUP}px {R_POPUP}px 0 0; color: {rgb(TEXT)};
-  background-color: {rgb(BASE)}; background-image: {PANE}; box-shadow: inset 0 1px {white(.18)}, inset 0 -1px {black(.30)}; }}
-headerbar:backdrop, .titlebar:backdrop:not(headerbar) {{ background-color: {rgb(BASE)}; background-image: none; color: rgba({TEXT},.62); }}
+headerbar, .titlebar:not(headerbar) {{ min-height: 44px; padding: 0 8px; border: none; border-radius: {R_POPUP}px {R_POPUP}px 0 0; color: {rgb(m.TEXT)};
+  background-color: {rgb(m.BASE)}; background-image: {m.PANE}; box-shadow: inset 0 1px {m.top}, inset 0 -1px {m.foot}; }}
+headerbar:backdrop, .titlebar:backdrop:not(headerbar) {{ background-color: {rgb(m.BASE)}; background-image: none; color: rgba({m.TEXT},.62); }}
 .background .titlebar, .background .titlebar:backdrop {{ border-top-left-radius: {R_POPUP}px; border-top-right-radius: {R_POPUP}px; }}
 .background.maximized .titlebar, .background.fullscreen .titlebar, .background.tiled .titlebar, .background.tiled-top .titlebar, .background.tiled-left .titlebar, .background.tiled-right .titlebar, .solid-csd .titlebar {{ border-radius: 0; }}
 headerbar .title {{ font-weight: 600; }}
@@ -66,13 +122,13 @@ headerbar button.titlebutton, .titlebar button.titlebutton {{ min-width: 16px; m
   background-color: transparent; background-repeat: no-repeat; background-position: center; color: transparent; -gtk-icon-shadow: none; -gtk-icon-transform: scale(.62); }}
 headerbar button.titlebutton:hover, .titlebar button.titlebutton:hover {{ color: {black(.68)}; }}
 {lights}
-headerbar button.titlebutton:backdrop:not(:hover), .titlebar button.titlebutton:backdrop:not(:hover) {{ background-image: radial-gradient(circle closest-side, rgba({TEXT},.28) 78%, rgba({TEXT},0) 88%); }}
+headerbar button.titlebutton:backdrop:not(:hover), .titlebar button.titlebutton:backdrop:not(:hover) {{ background-image: radial-gradient(circle closest-side, rgba({m.TEXT},.28) 78%, rgba({m.TEXT},0) 88%); }}
 
-button {{ min-height: 22px; padding: 5px 12px; border: none; border-radius: {R_CTL}px; color: {rgb(TEXT)}; background-color: transparent; text-shadow: none; -gtk-icon-shadow: none; {CAP}; }}
-button:backdrop {{ background-color: transparent; color: rgba({TEXT},.70); {CAP}; }}
-button:hover {{ color: #fff; {CAP_HOVER}; }}
-button:active, button:checked {{ color: #fff; {CAP_DOWN}; }}
-button:disabled {{ color: rgba({TEXT},.45); background-image: none; background-color: {white(.04)}; box-shadow: none; }}
+button {{ min-height: 22px; padding: 5px 12px; border: none; border-radius: {R_CTL}px; color: {rgb(m.TEXT)}; background-color: transparent; text-shadow: none; -gtk-icon-shadow: none; {m.CAP}; }}
+button:backdrop {{ background-color: transparent; color: rgba({m.TEXT},.70); {m.CAP}; }}
+button:hover {{ color: {m.strong}; {m.CAP_HOVER}; }}
+button:active, button:checked {{ color: {m.strong}; {m.CAP_DOWN}; }}
+button:disabled {{ color: rgba({m.TEXT},.45); background-image: none; background-color: {m.ink(.04)}; box-shadow: none; }}
 button:focus {{ outline: 2px solid {FOCUS}; outline-offset: -2px; -gtk-outline-radius: {R_CTL}px; }}
 button.suggested-action, button.suggested-action:hover, button.suggested-action:backdrop, button.default {{ {ACCENT_CAP}; }}
 button.destructive-action, button.destructive-action:backdrop {{ background-color: rgb(196,52,48); color: #fff; }}
@@ -86,113 +142,98 @@ button.flat:not(:hover):not(:active):not(:checked), headerbar button.flat:not(:h
 .linked.vertical > button:first-child:not(:only-child) {{ border-radius: {R_CTL}px {R_CTL}px 0 0; }}
 .linked.vertical > button:last-child:not(:only-child) {{ border-radius: 0 0 {R_CTL}px {R_CTL}px; }}
 
-entry, spinbutton:not(.vertical) {{ min-height: 30px; padding: 0 10px; border-radius: {R_CTL}px; color: {rgb(TEXT)}; caret-color: {rgb(ACCENT)}; {FIELD}; }}
+entry, spinbutton:not(.vertical) {{ min-height: 30px; padding: 0 10px; border-radius: {R_CTL}px; color: {rgb(m.TEXT)}; caret-color: {rgb(m.ACCENT)}; {m.FIELD}; }}
 entry:focus, spinbutton:not(.vertical):focus {{ box-shadow: inset 0 0 0 2px {FOCUS}; }}
-entry:disabled, spinbutton:disabled {{ color: rgba({TEXT},.45); background-color: {black(.12)}; }}
+entry:disabled, spinbutton:disabled {{ color: rgba({m.TEXT},.45); background-color: {m.field_off}; }}
 spinbutton:not(.vertical) entry {{ background: none; box-shadow: none; padding: 0; }}
 spinbutton:not(.vertical) button {{ background: none; box-shadow: none; border: none; border-radius: 0; }}
-spinbutton:not(.vertical) button:hover {{ background-color: {white(.08)}; }}
+spinbutton:not(.vertical) button:hover {{ background-color: {m.ink(.08)}; }}
 spinbutton:not(.vertical) {{ padding-right: 0; }}
 
-menu, .menu, .context-menu, .csd menu, .csd .menu, .csd .context-menu {{ margin: 0; padding: 6px; border: none; border-radius: {R_MENU}px; background-color: {rgb(VIEW)}; background-image: {PANE}; box-shadow: {RIM}; color: {rgb(TEXT)}; }}
+menu, .menu, .context-menu, .csd menu, .csd .menu, .csd .context-menu {{ margin: 0; padding: 6px; border: none; border-radius: {R_MENU}px; background-color: {rgb(m.VIEW)}; background-image: {m.PANE}; box-shadow: {m.RIM}; color: {rgb(m.TEXT)}; }}
 menu menuitem, .menu menuitem {{ min-height: 20px; min-width: 40px; padding: 5px 10px; border-radius: {R_ITEM}px; }}
 menu menuitem:hover, .menu menuitem:hover {{ {ACCENT_CAP}; }}
-menu menuitem:disabled, .menu menuitem:disabled {{ color: rgba({TEXT},.55); }}
+menu menuitem:disabled, .menu menuitem:disabled {{ color: rgba({m.TEXT},.55); }}
 menu menuitem accelerator {{ color: alpha(currentColor,.62); }}
-menu separator, .menu separator {{ margin: 5px 10px; min-height: 1px; background-color: {white(.12)}; }}
+menu separator, .menu separator {{ margin: 5px 10px; min-height: 1px; background-color: {m.ink(.12)}; }}
 menubar {{ background-color: transparent; box-shadow: none; padding: 2px 6px; }}
 menubar > menuitem {{ padding: 4px 9px; border-radius: 8px; }}
-menubar > menuitem:hover {{ background-color: {white(.13)}; box-shadow: none; color: {rgb(TEXT)}; }}
-popover.background {{ padding: 6px; border: none; border-radius: {R_MENU}px; background-color: {rgb(VIEW)}; background-image: {PANE}; box-shadow: {RIM}, 0 6px 20px {black(.38)}; }}
-popover.background:backdrop {{ background-color: {rgb(VIEW)}; }}
+menubar > menuitem:hover {{ background-color: {m.ink(.13)}; box-shadow: none; color: {rgb(m.TEXT)}; }}
+popover.background {{ padding: 6px; border: none; border-radius: {R_MENU}px; background-color: {rgb(m.VIEW)}; background-image: {m.PANE}; box-shadow: {m.RIM}, 0 6px 20px {m.shadow(.38)}; }}
+popover.background:backdrop {{ background-color: {rgb(m.VIEW)}; }}
 popover list, popover .view {{ background-color: transparent; }}
 modelbutton.flat {{ min-height: 24px; padding: 4px 10px; border-radius: {R_ITEM}px; }}
 modelbutton.flat:hover {{ {ACCENT_CAP}; }}
-tooltip, tooltip.background {{ padding: 5px 8px; border: none; border-radius: 10px; background-color: {rgb(VIEW)}; box-shadow: {RIM}; }}
-tooltip * {{ background: none; color: {rgb(TEXT)}; }}
+tooltip, tooltip.background {{ padding: 5px 8px; border: none; border-radius: 10px; background-color: {rgb(m.VIEW)}; box-shadow: {m.RIM}; }}
+tooltip * {{ background: none; color: {rgb(m.TEXT)}; }}
 
-switch {{ min-width: 40px; border: none; border-radius: 9999px; background-color: {white(.20)}; background-image: none; box-shadow: none; color: transparent; font-size: 0; }}
+switch {{ min-width: 40px; border: none; border-radius: 9999px; background-color: {m.ink(.20)}; background-image: none; box-shadow: none; color: transparent; font-size: 0; }}
 switch:checked {{ background-color: {SEL_BG}; }}
-switch slider {{ min-width: 18px; min-height: 18px; margin: 2px; border: none; border-radius: 9999px; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 3px {black(.40)}; }}
+switch slider {{ min-width: 18px; min-height: 18px; margin: 2px; border: none; border-radius: 9999px; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 3px {m.shadow(.40)}; }}
 switch:disabled {{ opacity: .5; }}
-check, radio {{ min-width: 16px; min-height: 16px; border: none; background-image: none; background-color: {white(.10)}; box-shadow: inset 0 0 0 1px {white(.42)}; color: #fff; }}
+check, radio {{ min-width: 16px; min-height: 16px; border: none; background-image: none; background-color: {m.check_bg}; box-shadow: inset 0 0 0 1px {m.check_ring}; color: #fff; }}
 check {{ border-radius: 5px; }}
 check:checked, check:indeterminate, radio:checked, radio:indeterminate {{ background-image: none; background-color: {SEL_BG}; box-shadow: none; color: {SEL_FG}; }}
 menuitem check, menuitem radio, menuitem check:checked, menuitem radio:checked {{ background: none; box-shadow: none; color: inherit; }}
 
-scale trough {{ min-height: 4px; min-width: 4px; border: none; border-radius: 2px; background-color: {white(.18)}; box-shadow: none; }}
+scale trough {{ min-height: 4px; min-width: 4px; border: none; border-radius: 2px; background-color: {m.ink(.18)}; box-shadow: none; }}
 scale highlight, scale fill {{ border: none; border-radius: 2px; background-image: none; background-color: {FOCUS}; }}
-scale slider {{ min-width: 20px; min-height: 20px; margin: -9px; border: none; border-radius: 50%; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 4px {black(.45)}; }}
+scale slider {{ min-width: 20px; min-height: 20px; margin: -9px; border: none; border-radius: 50%; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 4px {m.shadow(.45)}; }}
 progressbar trough, progressbar progress, progressbar.horizontal trough, progressbar.horizontal progress {{ min-height: 6px; border: none; border-radius: 3px; box-shadow: none; }}
-progressbar trough {{ background-color: {white(.16)}; background-image: none; }}
+progressbar trough {{ background-color: {m.ink(.16)}; background-image: none; }}
 progressbar progress {{ background-image: none; background-color: {FOCUS}; }}
 scrollbar {{ background-color: transparent; border: none; }}
-scrollbar slider {{ min-width: 6px; min-height: 6px; margin: 1px; border: 2px solid transparent; border-radius: 6px; background-color: {white(.34)}; background-clip: padding-box; }}
-scrollbar slider:hover {{ background-color: {white(.52)}; }}
+scrollbar slider {{ min-width: 6px; min-height: 6px; margin: 1px; border: 2px solid transparent; border-radius: 6px; background-color: {m.ink(.34)}; background-clip: padding-box; }}
+scrollbar slider:hover {{ background-color: {m.ink(.52)}; }}
 
 notebook, notebook > stack:not(:only-child) {{ background-color: transparent; }}
 notebook > header {{ padding: 4px; border: none; background-color: transparent; box-shadow: none; }}
-notebook > header > tabs > tab {{ min-height: 24px; margin: 0 2px; padding: 3px 14px; border: none; border-radius: {R_CTL}px; background-image: none; box-shadow: none; color: rgba({TEXT},.80); }}
-notebook > header > tabs > tab:hover {{ background-color: {white(.09)}; box-shadow: none; }}
-{", ".join(f"notebook > header.{side} > tabs > tab:checked" for side in ("top", "bottom", "left", "right"))} {{ color: #fff; {CAP_DOWN}; }}
-frame > border, .frame {{ border-color: {white(.09)}; border-radius: 10px; }}
-separator {{ background-color: {white(.10)}; }}
-list {{ background-color: {rgb(VIEW)}; color: {rgb(TEXT)}; }}
-row.activatable:hover {{ background-color: {white(.08)}; }}
+notebook > header > tabs > tab {{ min-height: 24px; margin: 0 2px; padding: 3px 14px; border: none; border-radius: {R_CTL}px; background-image: none; box-shadow: none; color: rgba({m.TEXT},.80); }}
+notebook > header > tabs > tab:hover {{ background-color: {m.ink(.09)}; box-shadow: none; }}
+{", ".join(f"notebook > header.{side} > tabs > tab:checked" for side in ("top", "bottom", "left", "right"))} {{ color: {m.strong}; {m.CAP_DOWN}; }}
+frame > border, .frame {{ border-color: {m.ink(.09)}; border-radius: 10px; }}
+separator {{ background-color: {m.ink(.10)}; }}
+list {{ background-color: {rgb(m.VIEW)}; color: {rgb(m.TEXT)}; }}
+row.activatable:hover {{ background-color: {m.ink(.08)}; }}
 row:selected, .view:selected, iconview:selected, treeview.view:selected, selection, entry selection, textview text selection, flowbox flowboxchild:selected {{ background-color: {SEL_BG}; color: {SEL_FG}; }}
-treeview.view header button {{ padding: 4px 8px; border: none; border-radius: 0; background-color: {rgb(VIEW)}; background-image: none; box-shadow: inset 0 -1px {white(.10)}; color: rgba({TEXT},.80); }}
-toolbar, .inline-toolbar, searchbar, actionbar > revealer > box {{ background-color: transparent; background-image: none; border-color: {white(.08)}; box-shadow: none; }}
-.dim-label {{ opacity: 1; color: rgba({TEXT},.68); }}
-""")
+treeview.view header button {{ padding: 4px 8px; border: none; border-radius: 0; background-color: {rgb(m.VIEW)}; background-image: none; box-shadow: inset 0 -1px {m.ink(.10)}; color: rgba({m.TEXT},.80); }}
+toolbar, .inline-toolbar, searchbar, actionbar > revealer > box {{ background-color: transparent; background-image: none; border-color: {m.ink(.08)}; box-shadow: none; }}
+.dim-label {{ opacity: 1; color: rgba({m.TEXT},.68); }}
+{extra}""")
 
 
-def gtk4():
-    write("themes/Kaach/gtk-4.0/gtk.css", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");
+def gtk4(m, name, base, extra="", tail=""):
+    write(f"themes/Kaach/gtk-4.0/{name}", f"""{HEAD}@import url("resource:///org/gtk/libgtk/theme/Default/{base}");
 @import url("kaach.css");
-window, .background {{ background-color: {rgb(BASE)}; color: {rgb(TEXT)}; }}
-.view, listview, columnview, textview {{ background-color: {rgb(VIEW)}; }}
+{extra}window, .background {{ background-color: {rgb(m.BASE)}; color: {rgb(m.TEXT)}; }}
+.view, list, listview, columnview, textview {{ background-color: {rgb(m.VIEW)}; }}
 window.csd {{ border-radius: {R_POPUP}px; }}
 window.csd.maximized, window.csd.fullscreen, window.csd.tiled {{ border-radius: 0; }}
-headerbar {{ border: none; padding: 0 10px 0 6px; background-color: {rgb(BASE)}; box-shadow: inset 0 1px {white(.18)}, inset 0 -1px {black(.30)}; }}
-headerbar:backdrop {{ background-color: {rgb(BASE)}; }}
-entry, spinbutton {{ {FIELD}; }}
+headerbar {{ border: none; padding: 0 10px 0 6px; background-color: {rgb(m.BASE)}; box-shadow: inset 0 1px {m.top}, inset 0 -1px {m.foot}; }}
+headerbar:backdrop {{ background-color: {rgb(m.BASE)}; }}
+entry, spinbutton {{ {m.FIELD}; }}
 entry:focus-within, spinbutton:focus-within {{ outline: 2px solid {FOCUS}; outline-offset: -2px; }}
 button.suggested-action {{ border: none; {ACCENT_CAP}; }}
 button.destructive-action {{ border: none; background-image: none; background-color: rgb(196,52,48); color: #fff; }}
 button {{ border-color: transparent; }}
-switch {{ border: none; background-image: none; background-color: {white(.20)}; box-shadow: none; }}
+switch {{ border: none; background-image: none; background-color: {m.ink(.20)}; box-shadow: none; }}
 switch:checked {{ background-color: {SEL_BG}; }}
-switch > slider {{ margin: 2px; min-width: 18px; min-height: 18px; border: none; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 3px {black(.40)}; }}
-check, radio {{ border: none; background-image: none; background-color: {white(.10)}; box-shadow: inset 0 0 0 1px {white(.42)}; }}
+switch > slider {{ margin: 2px; min-width: 18px; min-height: 18px; border: none; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 3px {m.shadow(.40)}; }}
+check, radio {{ border: none; background-image: none; background-color: {m.check_bg}; box-shadow: inset 0 0 0 1px {m.check_ring}; }}
 check {{ border-radius: 5px; }}
 check:checked, radio:checked, check:indeterminate, check:checked:hover, radio:checked:hover {{ background-image: none; background-color: {SEL_BG}; box-shadow: none; color: {SEL_FG}; }}
 popover.menu check, popover.menu radio, popover.menu check:checked, popover.menu radio:checked {{ background: none; box-shadow: none; color: inherit; }}
 scale > trough, scale > trough > highlight, progressbar > trough, progressbar > trough > progress {{ border: none; background-image: none; }}
-scale > trough, progressbar > trough {{ background-color: {white(.18)}; }}
+scale > trough, progressbar > trough {{ background-color: {m.ink(.18)}; }}
 scale > trough > highlight, progressbar > trough > progress {{ background-color: {FOCUS}; }}
-scale > trough > slider {{ border: none; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 4px {black(.45)}; }}
-popover.background > contents, popover.menu.background > contents, popover.background > arrow, popover.menu > arrow {{ border: none; background-color: {rgb(VIEW)}; }}
+scale > trough > slider {{ border: none; background-image: none; background-color: #fafbfe; box-shadow: 0 1px 4px {m.shadow(.45)}; }}
+popover.background > contents, popover.menu.background > contents, popover.background > arrow, popover.menu > arrow {{ border: none; background-color: {rgb(m.VIEW)}; }}
 row:selected, listview > row:selected, columnview row:selected, gridview > child:selected {{ background-color: {SEL_BG}; color: {SEL_FG}; }}
-""")
-    write("themes/Kaach/gtk-4.0/gtk-dark.css", f'{HEAD}@import url("gtk.css"); /* GTK 4 asks for this name while dark apps are preferred */\n')
-    roles = {"window": BASE, "view": VIEW, "headerbar": BASE, "sidebar": "26,28,36", "secondary-sidebar": "24,26,33", "dialog": "27,30,38", "popover": VIEW, "thumbnail": RAISED, "overview": BASE}
-    colours = "".join(f"    --{role}-bg-color: {rgb(c)}; --{role}-fg-color: {rgb(TEXT)};\n" for role, c in roles.items())
-    # A light-only app keeps its own light colours: these apply only while it is dark.
-    write("themes/Kaach/gtk-4.0/kaach.css", f"""{HEAD}{NAMED}
-@media (prefers-color-scheme: dark) {{
-  :root {{
-{colours}    --headerbar-backdrop-color: {rgb(BASE)}; --sidebar-backdrop-color: {rgb(BASE)}; --secondary-sidebar-backdrop-color: {rgb(BASE)};
-    --card-bg-color: {white(.06)}; --card-fg-color: {rgb(TEXT)}; --card-shade-color: {black(.22)};
-    --accent-bg-color: {SEL_BG}; --accent-fg-color: {SEL_FG};
-    --window-radius: {R_POPUP}px;
-  }}
-  headerbar {{ background-image: {PANE}; }}
-  window.csd {{ box-shadow: 0 14px 40px {black(.44)}, 0 0 0 1px {white(.05)}; outline: 1px solid {white(.15)}; outline-offset: -1px; }}
-  popover > contents {{ background-image: {PANE}; box-shadow: {RIM}, 0 6px 22px {black(.38)}; }}
-  button:not(.flat):not(.suggested-action):not(.destructive-action):not(.opaque):not(.circular):not(.osd):not(.link):not(.card):not(.combo):not(.close):not(.minimize):not(.maximize) {{ {CAP}; }}
-  windowcontrols > button, headerbar button.flat {{ background-image: none; box-shadow: none; }}
-}}
-
+{tail}""")
+    # A light-only or dark-only app keeps its own colours: each block applies only in its scheme.
+    write("themes/Kaach/gtk-4.0/kaach.css", f"""{HEAD}{named(DARK)}
+{adwaita("dark", DARK_SKIN)}
+{adwaita("light", LIGHT_SKIN)}
 button {{ border-radius: {R_CTL}px; }}
 .linked:not(.vertical) > button:not(:first-child) {{ border-top-left-radius: 0; border-bottom-left-radius: 0; }}
 .linked:not(.vertical) > button:not(:last-child) {{ border-top-right-radius: 0; border-bottom-right-radius: 0; }}
@@ -213,13 +254,40 @@ windowcontrols > button {{ min-width: 21px; min-height: 24px; padding: 0; margin
 windowcontrols > button > image {{ min-width: 13px; min-height: 13px; margin: 0 4px; padding: 0; -gtk-icon-size: 9px; border-radius: 50%; box-shadow: none; color: transparent; background-color: color-mix(in srgb, currentColor 28%, transparent); }}
 {"".join(f'''windowcontrols > button.{name} > image, windowcontrols:hover > button.{name}:backdrop > image {{ background-color: {rgb(c)}; }}
 windowcontrols > button.{name}:active > image {{ background-color: color-mix(in srgb, {rgb(c)} 74%, black); }}
-''' for name, c in (("minimize", AMBER), ("maximize", GREEN), ("close", RED)))}windowcontrols > button:backdrop > image {{ background-color: rgba({TEXT},.28); }}
+''' for name, c in (("minimize", DARK.AMBER), ("maximize", DARK.GREEN), ("close", DARK.RED)))}windowcontrols > button:backdrop > image {{ background-color: rgba({DARK.TEXT},.28); }}
 windowcontrols:hover > button > image {{ color: {black(.68)}; }}
 """)
+
+
+def gtk3_light(m):
+    """GTK's light base repaints unfocused windows with its own greys, which leaves white fields and knobs on white."""
+    ring = f"box-shadow: inset 0 0 0 1px {m.check_ring}"
+    knob = f"background-image: none; background-color: #fafbfe; box-shadow: 0 0 0 1px {m.ink(.18)}, 0 1px 4px {black(.22)}"
+    return f""".background:backdrop {{ background-color: {rgb(m.BASE)}; color: {rgb(m.TEXT)}; }}
+entry:backdrop, spinbutton:not(.vertical):backdrop {{ color: {rgb(m.TEXT)}; {m.FIELD}; }}
+check:backdrop, radio:backdrop {{ background-image: none; background-color: {m.check_bg}; {ring}; }}
+check:checked:backdrop, check:indeterminate:backdrop, radio:checked:backdrop {{ background-color: {SEL_BG}; box-shadow: none; color: {SEL_FG}; }}
+switch:backdrop {{ background-color: {m.ink(.20)}; }}
+switch:checked:backdrop {{ background-color: {SEL_BG}; }}
+switch slider, switch slider:backdrop, scale slider, scale slider:backdrop {{ {knob}; }}
+scale trough:backdrop, progressbar trough:backdrop {{ background-color: {m.ink(.18)}; }}
+notebook > header, notebook > header:backdrop {{ background-color: transparent; }}
+"""
+
+
+def gtk4_flat(m):
+    """What GTK 4's base loses once borders are removed."""
+    return f"""scale > trough, progressbar.horizontal > trough, progressbar.horizontal > trough > progress {{ min-height: 6px; border-radius: 3px; }}
+scale > trough > slider, switch > slider {{ box-shadow: 0 0 0 1px {m.ink(.18)}, 0 1px 4px {black(.22)}; }}
+notebook > header.top, notebook > header.bottom, notebook > header.left, notebook > header.right {{ background-color: transparent; }}
+"""
 
 
 if __name__ == "__main__":
     write("themes/Kaach/index.theme", "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Kaach\nComment=Liquid glass for GTK apps\n\n"
           "[X-GNOME-Metatheme]\nGtkTheme=Kaach\nIconTheme=Kaach\nButtonLayout=:minimize,maximize,close\n")
-    gtk3()
-    gtk4()
+    gtk3(LIGHT_SKIN, "gtk.css", "gtk-contained.css", gtk3_light(LIGHT_SKIN))
+    gtk3(DARK_SKIN, "gtk-dark.css", "gtk-contained-dark.css")
+    # after kaach.css, whose fallback names are the dark ones
+    gtk4(LIGHT_SKIN, "gtk.css", "Default-light.css", named(LIGHT_SKIN), gtk4_flat(LIGHT_SKIN))
+    gtk4(DARK_SKIN, "gtk-dark.css", "Default-dark.css", tail=gtk4_flat(DARK_SKIN))

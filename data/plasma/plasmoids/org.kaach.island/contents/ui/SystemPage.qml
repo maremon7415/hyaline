@@ -172,7 +172,7 @@ Item {
                             width: (strip.width - strip.spacing * (cores.number - 1)) / cores.number
                             height: strip.height
                             radius: Math.min(4, width / 2)
-                            color: Qt.rgba(0, 0, 0, 0.26)
+                            color: Shared.well(Kirigami.Theme.textColor, 0.26)
                             Meter { id: core; sensorId: "cpu/cpu" + track.index + "/usage" }
                             Rectangle {
                                 anchors.fill: parent

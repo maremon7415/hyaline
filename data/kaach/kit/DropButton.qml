@@ -6,8 +6,8 @@ import org.kde.plasma.components as PC
 PC.AbstractButton {
     id: button
 
-    property color tint: Qt.rgba(1, 1, 1, 0.10)
-    property color hoverTint: Qt.tint(tint, Qt.rgba(1, 1, 1, 0.10))
+    property color tint: Shared.ink(Kirigami.Theme.textColor, 0.10)
+    property color hoverTint: Qt.tint(tint, Shared.ink(Kirigami.Theme.textColor, 0.10))
     property real radius: height / 2
     property real strength: 1
 

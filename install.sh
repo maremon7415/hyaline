@@ -87,15 +87,20 @@ if [ -f "$KAACH/manifest" ]; then
 fi
 mv "$KAACH/manifest.new" "$KAACH/manifest" # before copying, so an interrupted copy can be uninstalled
 while IFS= read -r f; do
+    [ "$f" != ./konsole/Kaach.profile ] || [ ! -e "$DATA/$f" ] || continue # Konsole saves the user's font and size in it
     install -D -m 644 "data/$f" "$DATA/$f"
 done <"$KAACH/manifest"
 # One app icon pack is enough. Apps like Discover list every file of every inherited theme and freeze on several.
-for pack in MacTahoe-dark WhiteSur-dark Papirus-Dark; do
-    if [ -d "$DATA/icons/$pack" ] || [ -d "/usr/share/icons/$pack" ]; then
-        sed -i "s/^Inherits=.*/Inherits=$pack,breeze-dark,hicolor/" "$DATA/icons/Kaach/index.theme"
-        break
-    fi
+for theme in Kaach:-dark:-Dark:breeze-dark KaachLight:-light:-Light:breeze; do
+    IFS=: read -r theme low high breeze <<<"$theme"
+    for pack in "MacTahoe$low" "WhiteSur$low" "Papirus$high"; do
+        if [ -d "$DATA/icons/$pack" ] || [ -d "/usr/share/icons/$pack" ]; then
+            sed -i "s/^Inherits=.*/Inherits=$pack,$breeze,hicolor/" "$DATA/icons/$theme/index.theme"
+            break
+        fi
+    done
 done
+command -v kvantummanager >/dev/null || sed -i 's/^widgetStyle=.*/widgetStyle=Breeze/' "$DATA"/plasma/look-and-feel/org.kaach.*/contents/defaults
 touch "$DATA/icons/hicolor" # an old icon-theme.cache left there by another app would hide the new icons
 mkdir -p ~/.icons
 ln -sfn "$DATA/icons/Kaach-cursors" ~/.icons/Kaach-cursors # Plasma lists pointers from here, not from $DATA
@@ -121,6 +126,14 @@ done < <(grep -vE '^(#|$)' glass.conf)
 if [ -n "$rerun" ]; then
     # Rerun after a Plasma update: pinned apps, added widgets and theme choices belong to the user now.
     say "Kaach panels are already there, keeping your layout and theme choices"
+    if [ "$(kreadconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel)" = org.kaach.dark ]; then
+        # From before there was a light Kaach. The app style called "kvantum" is the light one now.
+        kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kaach.light
+        for f in "$CONFIG/kdeglobals" "$CONFIG/kdedefaults/kdeglobals"; do
+            [ "$(kreadconfig6 --file "$f" --group KDE --key widgetStyle)" != kvantum ] ||
+                kwriteconfig6 --file "$f" --group KDE --key widgetStyle kvantum-dark
+        done
+    fi
 else
     say "Applying the theme"
     set_kwin Plugins glassEnabled true
@@ -131,9 +144,9 @@ else
     set_kwin Plugins magiclampEnabled true
     set_kwin Plugins squashEnabled false
     plasma-apply-lookandfeel -a org.kaach.dark >/dev/null
-    # The light and dark tiles in System Settings, and its day and night switch, apply these. There is no light Kaach.
+    # The light and dark tiles in System Settings, and its day and night switch, apply these.
     kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.kaach.dark
-    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kaach.dark
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kaach.light
     set_kwin org.kde.kdecoration2 library org.kaach.decoration
     set_kwin org.kde.kdecoration2 theme Kaach
     # KDE copies the button side to GTK, which Chromium and Electron apps read too, but only when it is told of a change.
@@ -144,7 +157,6 @@ else
     if command -v kvantummanager >/dev/null; then
         kwriteconfig6 --file "$CONFIG/Kvantum/kvantum.kvconfig" --group General --key theme Kaach
     else
-        kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
         say "Kvantum is not installed, so app windows stay solid. Install it, then uninstall and install Kaach for glass inside apps"
     fi
     [ -n "$(kreadconfig6 --file konsolerc --group 'Desktop Entry' --key DefaultProfile)" ] ||
@@ -174,7 +186,7 @@ else
         sleep 1
     done
 fi
-bash "$KAACH/look.sh" apps || true # the chosen accent and glass look, in the Kvantum theme copied above
+bash "$KAACH/look.sh" sync || true # the chosen accent, glass and button side, in the files copied above
 
 say "Done. Log out and back in to switch on the glass and the new titlebars."
 say "To go back: ./uninstall.sh"

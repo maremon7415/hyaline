@@ -8,7 +8,7 @@ P5Support.DataSource {
     id: look
 
     readonly property var defaults: ({
-        accent: "#4f9dff", look: "Kaach", blur: 6, refraction: 14, saturation: 1.12,
+        mode: "dark", accent: "#4f9dff", look: "Kaach", blur: 6, refraction: 14, saturation: 1.12,
         left: "", right: "IAX", radius: 18, opening: "spring", speed: 1, pointer: 24
     })
     property var now: defaults

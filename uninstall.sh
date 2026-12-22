@@ -33,9 +33,9 @@ done
 
 # Only what install.sh recorded: a file it never saved must not be mistaken for one that did not exist.
 while IFS= read -r f; do
-    target=$(readlink -f "$CONFIG/$f") # keeps a dotfiles symlink a symlink
+    target=$(readlink -m "$CONFIG/$f") # keeps a dotfiles symlink a symlink; the folder may be gone
     rm -rf "$target.kaach-restore"
-    [ ! -e "$BACKUP/$f" ] || cp -Rp "$BACKUP/$f" "$target.kaach-restore"
+    [ ! -e "$BACKUP/$f" ] || { mkdir -p "$(dirname "$target")"; cp -Rp "$BACKUP/$f" "$target.kaach-restore"; }
     rm -rf "$target"
     [ ! -e "$target.kaach-restore" ] || mv "$target.kaach-restore" "$target"
 done <"$BACKUP/.saved"

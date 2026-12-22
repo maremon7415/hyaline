@@ -4,6 +4,7 @@ BarShape 1.0 BarShape.qml
 Card 1.0 Card.qml
 Choice 1.0 Choice.qml
 Cover 1.0 Cover.qml
+Covered 1.0 Covered.qml
 DetailList 1.0 DetailList.qml
 Drop 1.0 Drop.qml
 DropButton 1.0 DropButton.qml

@@ -581,13 +581,13 @@ def symbols():
 CONTEXTS = {"apps": "Applications", "places": "Places", "devices": "Devices", "mimetypes": "MimeTypes", "status": "Status", "actions": "Actions"}
 
 
-def index():
-    path = OUT / "index.theme"
-    inherits = re.search(r"^Inherits=.*$", path.read_text(), re.M)[0]
-    text = ("[Icon Theme]\nName=Kaach\nComment=Liquid glass icons. Apps with their own logo come from the macOS-style theme you have installed, then Papirus or Breeze\n"
-            f"{inherits}\nExample=folder\nFollowsColorScheme=true\nDirectories={','.join(f'{d}/scalable' for d in CONTEXTS)}\n")
+def index(name, packs, up=""):
+    text = (f"[Icon Theme]\nName={name}\nComment=Liquid glass icons. Apps with their own logo come from the macOS-style theme you have installed, then Papirus or Breeze\n"
+            f"Inherits={packs},hicolor\nExample=folder\nFollowsColorScheme=true\nDirectories={','.join(f'{up}{d}/scalable' for d in CONTEXTS)}\n")
     for d, context in CONTEXTS.items():
-        text += f"\n[{d}/scalable]\nContext={context}\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\n"
+        text += f"\n[{up}{d}/scalable]\nContext={context}\nSize=64\nMinSize=16\nMaxSize=512\nType=Scalable\n"
+    path = OUT.parent / name.replace(" ", "") / "index.theme"
+    path.parent.mkdir(exist_ok=True)
     path.write_text(text)
 
 
@@ -636,6 +636,8 @@ if __name__ == "__main__":
         f = OUT / f"{name.replace('/', '/scalable/')}.svg{'z' if line_art else ''}"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(gzip.compress(art.encode(), mtime=0) if line_art else art.encode())
-    index()
+    index("Kaach", "MacTahoe-dark,WhiteSur-dark,Papirus-Dark,breeze-dark")
+    # The same drawings; only the packs behind it differ, so there is no second copy of the files.
+    index("Kaach Light", "MacTahoe-light,WhiteSur-light,Papirus-Light,breeze", "../Kaach/")
     check()
     print(f"{len(set(FILES.values()))} drawings, {len(FILES)} names, {sum(f.stat().st_size for f in OUT.rglob("*.svg*")) // 1024} KB")

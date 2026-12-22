@@ -43,7 +43,7 @@ T.Slider {
                 return;
             }
             slider.pressed = true;
-            slider.value = (mapToItem(slider, mouse.x, 0).x - slider.height / 2) / (slider.width - slider.height);
+            slider.value = slider.valueAt((mapToItem(slider, mouse.x, 0).x - slider.height / 2) / (slider.width - slider.height));
             slider.moved();
         }
         onReleased: slider.pressed ? slider.pressed = false : slider.glyphClicked()
@@ -52,9 +52,9 @@ T.Slider {
 
     background: Rectangle {
         radius: height / 2
-        color: Qt.rgba(0, 0, 0, 0.28)
+        color: Shared.well(Kirigami.Theme.textColor, 0.28)
         border.width: slider.visualFocus ? 2 : 1
-        border.color: slider.visualFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.08)
+        border.color: slider.visualFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.08)
 
         Drop {
             id: fill

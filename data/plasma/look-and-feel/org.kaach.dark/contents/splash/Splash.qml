@@ -7,6 +7,8 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     id: root
 
+    property string picture: "images_dark"
+    property alias veil: veil.color
     property int stage // set by ksplashqml: 1 when the screen appears, 6 when the desktop is ready
     readonly property url share: Qt.resolvedUrl("../../../../../")
     readonly property bool lively: Kirigami.Units.longDuration > 1
@@ -16,7 +18,7 @@ Rectangle {
     Image {
         id: wallpaper
         anchors.fill: parent
-        source: root.share + "wallpapers/Kaach/contents/images/2560x1440.jpg"
+        source: root.share + "wallpapers/Kaach/contents/" + root.picture + "/2560x1440.jpg"
         sourceSize: Qt.size(root.width, 0)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -26,7 +28,8 @@ Rectangle {
             OpacityAnimator { duration: 500 }
         }
     }
-    Rectangle { // clears as the drop fills, until this is the desktop you are about to see
+    Rectangle {
+        id: veil // clears as the drop fills, until this is the desktop you are about to see
         anchors.fill: parent
         color: "#0b0d14"
         opacity: 0.55 - 0.35 * drop.level

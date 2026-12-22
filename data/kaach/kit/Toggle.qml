@@ -24,7 +24,7 @@ T.Switch {
 
     background: Drop {
         radius: height / 2
-        tint: control.checked ? Qt.alpha(Kirigami.Theme.highlightColor, 0.95) : Qt.rgba(1, 1, 1, control.hovered ? 0.20 : 0.13)
+        tint: control.checked ? Qt.alpha(Kirigami.Theme.highlightColor, 0.95) : Shared.ink(Kirigami.Theme.textColor, control.hovered ? 0.20 : 0.13)
         strength: 0.6
         Rectangle {
             anchors.fill: parent

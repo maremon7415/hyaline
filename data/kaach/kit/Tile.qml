@@ -23,8 +23,8 @@ DropButton {
     leftInset: -2
     rightInset: -2
     radius: 17
-    tint: on ? Qt.alpha(onTint, 0.92) : Qt.rgba(1, 1, 1, 0.075)
-    hoverTint: on ? Qt.lighter(onTint, 1.08) : Qt.rgba(1, 1, 1, 0.14)
+    tint: on ? Qt.alpha(onTint, 0.92) : Shared.ink(Kirigami.Theme.textColor, 0.075)
+    hoverTint: on ? Qt.lighter(onTint, 1.08) : Shared.ink(Kirigami.Theme.textColor, 0.14)
     Accessible.name: title
     Accessible.checkable: true
     Accessible.checked: on

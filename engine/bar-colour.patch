@@ -1,5 +1,5 @@
 diff --git a/src/blur.cpp b/src/blur.cpp
-index 1578fca..418566c 100644
+index 1578fca..3497f45 100644
 --- a/src/blur.cpp
 +++ b/src/blur.cpp
 @@ -21,6 +21,7 @@
@@ -10,7 +10,15 @@ index 1578fca..418566c 100644
  #include "scene/surfaceitem.h"
  #include "scene/windowitem.h"
  #if defined(GLASS_X11) || !defined(GLASS_KWIN_67)
-@@ -141,6 +142,7 @@ BlurEffect::BlurEffect()
+@@ -56,6 +57,7 @@
+ #include <cstdlib>
+ 
+ #include <KConfigGroup>
++#include <KConfigWatcher>
+ #include <KSharedConfig>
+ 
+ #include <KDecoration3/Decoration>
+@@ -141,6 +143,7 @@ BlurEffect::BlurEffect()
          m_roundedOnscreenPass.opacityLocation = m_roundedOnscreenPass.shader->uniformLocation("opacity");
          m_roundedOnscreenPass.texUnitLocation = m_roundedOnscreenPass.shader->uniformLocation("texUnit");
          m_roundedOnscreenPass.blurSizeLocation = m_roundedOnscreenPass.shader->uniformLocation("blurSize");
@@ -18,7 +26,26 @@ index 1578fca..418566c 100644
          m_roundedOnscreenPass.edgeSizePixelsLocation = m_roundedOnscreenPass.shader->uniformLocation("edgeSizePixels");
          m_roundedOnscreenPass.refractionStrengthLocation = m_roundedOnscreenPass.shader->uniformLocation("refractionStrength");
          m_roundedOnscreenPass.refractionNormalPowLocation = m_roundedOnscreenPass.shader->uniformLocation("refractionNormalPow");
-@@ -447,6 +449,22 @@ BlurEffect::BlurPipelineSettings BlurEffect::pipelineSettingsForStrength(int blu
+@@ -215,6 +218,18 @@ BlurEffect::BlurEffect()
+ 
+     reconfigure(ReconfigureAll);
+ 
++    // Kaach: the bar's text turns dark with a light colour scheme.
++    m_schemeWatcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("kdeglobals")));
++    const auto readScheme = [this] {
++        const QColor text = m_schemeWatcher->config()->group(QStringLiteral("Colors:Window")).readEntry("ForegroundNormal", QColor(Qt::white));
++        if (m_darkText != (text.lightnessF() < 0.5)) {
++            m_darkText = !m_darkText;
++            effects->addRepaintFull();
++        }
++    };
++    connect(m_schemeWatcher.data(), &KConfigWatcher::configChanged, this, readScheme);
++    readScheme();
++
+ #if KWIN_BUILD_X11
+     if (effects->xcbConnection()) {
+         net_wm_blur_region = effects->announceSupportProperty(s_blurAtomName, this);
+@@ -447,6 +462,22 @@ BlurEffect::BlurPipelineSettings BlurEffect::pipelineSettingsForStrength(int blu
      };
  }
  
@@ -41,7 +68,7 @@ index 1578fca..418566c 100644
  void BlurEffect::updateBlurRegion(EffectWindow *w, BlurRegionUpdateMode mode)
  {
      std::optional<BlurRegion> content;
-@@ -582,7 +600,13 @@ void BlurEffect::updateBlurRegion(EffectWindow *w, BlurRegionUpdateMode mode)
+@@ -582,7 +613,13 @@ void BlurEffect::updateBlurRegion(EffectWindow *w, BlurRegionUpdateMode mode)
              data.blurItem = std::make_unique<BackgroundEffectItem>(w->windowItem());
          }
          data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
@@ -56,7 +83,7 @@ index 1578fca..418566c 100644
  #endif
      } else {
          if (auto it = m_windows.find(w); it != m_windows.end()) {
-@@ -1044,6 +1068,10 @@ void BlurEffect::prePaintWindow(EffectWindow *w, WindowPrePaintData &data, std::
+@@ -1044,6 +1081,10 @@ void BlurEffect::prePaintWindow(EffectWindow *w, WindowPrePaintData &data, std::
  #ifdef GLASS_KWIN_67
  void BlurEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)
  {
@@ -67,7 +94,7 @@ index 1578fca..418566c 100644
      effects->prePaintWindow(view, w, data);
      if (!blurRegion(w).isEmpty()) {
          data.setTranslucent();
-@@ -1216,6 +1244,14 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+@@ -1216,6 +1257,14 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
  
      cornerRadius = effectiveWindowCornerRadius(w, blurInfo.originalCornerRadius.value(), &isOverRounded);
  
@@ -82,7 +109,7 @@ index 1578fca..418566c 100644
      const BlurRegion effectShape = transformShape(blurRegion(w, &cornerRadius));
      const BlurRegion contentShape = transformShape(contentRegion(w, &cornerRadius));
      const BlurRegion frameShape = effectShape - contentShape;
-@@ -1339,9 +1375,16 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+@@ -1339,9 +1388,16 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
          renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
      }
  #else
@@ -101,7 +128,7 @@ index 1578fca..418566c 100644
      }
  #endif
  
-@@ -1487,7 +1530,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+@@ -1487,7 +1543,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
          m_upsamplePass.shader->setUniform(m_upsamplePass.mvpMatrixLocation, projectionMatrix);
          m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, settings.offset * upsampleOffset);
  
@@ -110,19 +137,37 @@ index 1578fca..418566c 100644
              ? (1.18f + 0.13f * (blurRadius + upsampleOffset) * 0.5f)
              : 1.0f;
  
-@@ -1563,6 +1606,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+@@ -1563,6 +1619,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.opacityLocation, modulation);
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.texUnitLocation, 0);
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.blurSizeLocation, QVector2D(nativeBox.width(), nativeBox.height()));
-+    m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.barColourLocation, colourSource.isEmpty() ? 0 : 1);
++    m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.barColourLocation, colourSource.isEmpty() ? 0 : m_darkText ? 2 : 1);
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.edgeSizePixelsLocation, m_settings.refraction.edgeSizePixels);
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.refractionStrengthLocation, isRefractionExcluded ? 0.0f : m_settings.refraction.refractionStrength);
      m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.refractionNormalPowLocation, m_settings.refraction.refractionNormalPow);
 diff --git a/src/blur.h b/src/blur.h
-index 1eefbdc..78f6cfb 100644
+index 1eefbdc..af39f52 100644
 --- a/src/blur.h
 +++ b/src/blur.h
-@@ -180,6 +180,7 @@ private:
+@@ -15,6 +15,7 @@
+ #include "scene/item.h"
+ #include "settings.h"
+ 
++#include <KConfigWatcher>
+ #include <QList>
+ #include <QStringList>
+ 
+@@ -136,6 +137,9 @@ public Q_SLOTS:
+     void setupDecorationConnections(EffectWindow *w);
+ 
+ private:
++    KConfigWatcher::Ptr m_schemeWatcher;
++    bool m_darkText = false;
++
+     struct BlurPipelineSettings
+     {
+         size_t iterationCount;
+@@ -180,6 +184,7 @@ private:
          int texUnitLocation;
  
          int blurSizeLocation;
@@ -131,7 +176,7 @@ index 1eefbdc..78f6cfb 100644
          int refractionStrengthLocation;
          int refractionNormalPowLocation;
 diff --git a/src/shaders/onscreen_rounded.glsl b/src/shaders/onscreen_rounded.glsl
-index f11076c..8105313 100644
+index f11076c..b26f516 100644
 --- a/src/shaders/onscreen_rounded.glsl
 +++ b/src/shaders/onscreen_rounded.glsl
 @@ -8,6 +8,7 @@ uniform vec4 box;
@@ -142,18 +187,22 @@ index f11076c..8105313 100644
  
  in vec2 uv;
  in vec2 vertex;
-@@ -33,6 +34,10 @@ void main(void)
+@@ -33,6 +34,14 @@ void main(void)
          sum += texture(texUnit, uv + vec2(0.0, -halfpixel.y * 2.0) * offset);
          sum += texture(texUnit, uv + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
          sum /= 12.0;
 +        if (barColour == 1) {
 +            // Kaach: the bar's text is white, so a light window gives a darker shade of its colour.
 +            sum.rgb *= min(1.0, 0.40 / max(dot(sum.rgb, vec3(0.299, 0.587, 0.114)), 0.001));
++        } else if (barColour == 2) {
++            // With a light colour scheme the text is dark, so a dark window gives a lighter shade.
++            float light = dot(sum.rgb, vec3(0.299, 0.587, 0.114));
++            sum.rgb = mix(sum.rgb, vec3(1.0), clamp((0.62 - light) / max(1.0 - light, 0.001), 0.0, 1.0));
 +        }
      }
  
      sum = glass(sum, cornerRadius);
-@@ -41,9 +46,9 @@ void main(void)
+@@ -41,9 +50,9 @@ void main(void)
      float df = fwidth(f);
      sum *= 1.0 - clamp(0.5 + f / df, 0.0, 1.0);
  
@@ -163,5 +212,5 @@ index f11076c..8105313 100644
      }
  
 -    fragColor = sum * colorMatrix * opacity;
-+    fragColor = (barColour == 1 ? sum : sum * colorMatrix) * opacity;
++    fragColor = (barColour != 0 ? sum : sum * colorMatrix) * opacity;
  }

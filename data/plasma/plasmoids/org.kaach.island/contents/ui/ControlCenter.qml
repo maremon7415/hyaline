@@ -136,9 +136,9 @@ FocusScope {
                 GlyphButton { glyph: "clipboard"; text: i18n("Clipboard history"); onClicked: center.run("gdbus call --session --dest org.kde.klipper --object-path /klipper --method org.kde.klipper.klipper.showKlipperPopupMenu") }
                 GlyphButton { glyph: "search"; text: i18n("Search"); onClicked: center.run("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display") }
                 GlyphButton { glyph: "folder"; text: i18n("Files"); onClicked: center.run("xdg-open \"$HOME\"") }
-                GlyphButton { glyph: "terminal"; text: i18n("Terminal"); onClicked: center.run("konsole") }
-                GlyphButton { glyph: "calculator"; text: i18n("Calculator"); onClicked: center.run("kcalc") }
-                GlyphButton { glyph: "settings"; text: i18n("System Settings"); onClicked: center.run("systemsettings") }
+                GlyphButton { glyph: "terminal"; text: i18n("Terminal"); onClicked: center.run("app=$(kreadconfig6 --group General --key TerminalService --default org.kde.konsole.desktop); kstart --application \"${app%.desktop}\" >/dev/null 2>&1") }
+                GlyphButton { glyph: "calculator"; text: i18n("Calculator"); onClicked: center.run("kstart --application org.kde.kcalc >/dev/null 2>&1") }
+                GlyphButton { glyph: "settings"; text: i18n("System Settings"); onClicked: center.run("kstart --application systemsettings >/dev/null 2>&1") }
                 Item { Layout.fillWidth: true }
                 GlyphButton { glyph: "lock"; text: i18n("Lock screen"); visible: session.canLock; onClicked: { center.island.expanded = false; session.lock(); } }
                 GlyphButton { glyph: "sleep"; text: i18n("Sleep"); visible: session.canSuspend; onClicked: { center.island.expanded = false; session.suspend(); } }

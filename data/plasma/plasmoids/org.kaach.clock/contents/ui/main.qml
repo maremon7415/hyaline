@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.clock as PlasmaClock
 import org.kde.plasma.components as PC
@@ -18,9 +19,10 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
 
+    Covered { id: covered }
     PlasmaClock.Clock {
         id: clock
-        trackSeconds: Shared.clockSeconds
+        trackSeconds: Shared.clockSeconds && !covered.yes
     }
 
     fullRepresentation: Item {
@@ -53,7 +55,7 @@ PlasmoidItem {
                     height: card.dial * 0.055
                     radius: width / 2
                     antialiasing: true
-                    color: second.index <= root.seconds ? root.dayTint : "white"
+                    color: second.index <= root.seconds ? root.dayTint : Kirigami.Theme.textColor
                     opacity: second.index <= root.seconds ? 1 : 0.28
                 }
             }

@@ -65,7 +65,7 @@ ColumnLayout {
 
             radius: 12
             tint: "transparent"
-            hoverTint: Qt.rgba(1, 1, 1, 0.09)
+            hoverTint: Shared.ink(Kirigami.Theme.textColor, 0.09)
             strength: hovered || down ? 0.7 : 0
             contentItem: RowLayout {
                 spacing: 9

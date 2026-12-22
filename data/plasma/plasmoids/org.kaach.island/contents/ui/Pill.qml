@@ -39,7 +39,7 @@ MouseArea {
             anchors.centerIn: parent
             width: pill.width
             height: Math.min(pill.height, 32)
-            tint: Qt.rgba(0, 0, 0, pill.island.expanded ? 0.55 : pill.containsMouse ? 0.24 : 0.34)
+            tint: Shared.pane(Kirigami.Theme.textColor, pill.island.expanded ? 0.55 : pill.containsMouse ? 0.24 : 0.34)
             Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration * 1.6; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
             Rectangle {
                 anchors.fill: parent

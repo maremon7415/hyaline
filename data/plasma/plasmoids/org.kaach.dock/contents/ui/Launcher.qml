@@ -20,11 +20,13 @@ PlasmaCore.AppletPopup {
     property var rows: ({ all: -1, recent: -1, categories: [] })
     readonly property var recentModel: rows.recent >= 0 ? root.modelForRow(rows.recent) : null
     readonly property bool searching: field.text.trim().length > 0
+    property bool pending: false // Return came before the results
     readonly property var shownModel: searching ? found.count > 0 ? found.modelForRow(0) : null
         : category > 0 ? root.modelForRow(rows.categories[category - 1].row) : rows.all >= 0 ? root.modelForRow(rows.all) : null
 
     function open() {
         field.text = "";
+        pending = false;
         category = 0;
         dock.launcherOpen = true;
         visible = true;
@@ -92,6 +94,12 @@ PlasmaCore.AppletPopup {
         mergeResults: true
         runners: ["krunner_services", "krunner_systemsettings", "calculator", "unitconverter"]
         query: field.text.trim()
+        onQueryingChanged: {
+            if (!querying && launcher.pending) {
+                launcher.pending = false;
+                launcher.launch(launcher.shownModel, 0);
+            }
+        }
     }
     Component {
         id: entryMenu
@@ -118,7 +126,7 @@ PlasmaCore.AppletPopup {
             anchors.fill: parent
             anchors.margins: 3
             radius: 16
-            color: "white"
+            color: Kirigami.Theme.textColor
             opacity: touch.containsMouse || app.current ? 0.13 : 0
             Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
         }
@@ -194,12 +202,21 @@ PlasmaCore.AppletPopup {
                 maximumLength: 120
                 background: Rectangle {
                     radius: height / 2
-                    color: Qt.rgba(0, 0, 0, 0.28)
+                    color: Shared.well(Kirigami.Theme.textColor, 0.28)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, field.activeFocus ? 0.28 : 0.10)
+                    border.color: Shared.ink(Kirigami.Theme.textColor, field.activeFocus ? 0.28 : 0.10)
                 }
-                onTextChanged: grid.currentIndex = 0
-                onAccepted: launcher.launch(launcher.shownModel, Math.max(0, grid.currentIndex))
+                onTextChanged: {
+                    grid.currentIndex = 0;
+                    launcher.pending = false;
+                }
+                onAccepted: {
+                    if (launcher.searching && (found.querying || !(launcher.shownModel?.count > 0))) {
+                        launcher.pending = true;
+                    } else {
+                        launcher.launch(launcher.shownModel, Math.max(0, grid.currentIndex));
+                    }
+                }
                 Keys.onDownPressed: {
                     grid.currentIndex = Math.max(0, grid.currentIndex);
                     grid.forceActiveFocus();
@@ -233,7 +250,7 @@ PlasmaCore.AppletPopup {
                     width: chip.implicitWidth + 19
                     height: 30
                     text: modelData
-                    tint: chosen ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.08)
+                    tint: chosen ? Kirigami.Theme.highlightColor : Shared.ink(Kirigami.Theme.textColor, 0.08)
                     checked: chosen
                     Accessible.name: modelData
                     onClicked: {
@@ -249,6 +266,7 @@ PlasmaCore.AppletPopup {
                         verticalAlignment: Text.AlignVCenter
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
+                        color: parent.chosen ? "white" : Kirigami.Theme.textColor
                     }
                 }
                 WheelHandler { // a wheel only turns one way, the row runs the other

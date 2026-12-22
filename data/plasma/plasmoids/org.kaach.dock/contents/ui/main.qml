@@ -67,7 +67,7 @@ PlasmoidItem {
     property bool live: false // the stage has a frame on screen, the panel can stop drawing its icons
 
     property string trashLabel: i18n("Trash")
-    readonly property bool trashFull: trashFiles.count > 0
+    readonly property bool trashFull: trashFiles.known && trashFiles.count > 0
 
     signal hop(int slot)
 
@@ -302,9 +302,18 @@ PlasmoidItem {
     // shortcut: sees the home trash only, use KIO's trash:/ listing if trashes on other disks must count.
     FolderListModel {
         id: trashFiles
-        folder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/Trash/files"
+        property bool known: false // without the folder the model would list another one
         showHidden: true
         showDirs: true
+    }
+    P5Support.DataSource {
+        engine: "executable"
+        connectedSources: ["t=\"${XDG_DATA_HOME:-$HOME/.local/share}/Trash\"; mkdir -p -m 700 \"$t\" \"$t/files\" \"$t/info\""]
+        onNewData: source => {
+            disconnectSource(source);
+            trashFiles.folder = StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/Trash/files";
+            trashFiles.known = true;
+        }
     }
     P5Support.DataSource {
         id: shell

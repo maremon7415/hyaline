@@ -122,7 +122,7 @@ PlasmaCore.Window {
 
                         background: Drop {
                             radius: 11
-                            tint: Qt.rgba(1, 1, 1, tab.current ? 0.17 : tab.hovered ? 0.07 : 0)
+                            tint: Shared.ink(Kirigami.Theme.textColor, tab.current ? 0.17 : tab.hovered ? 0.07 : 0)
                             strength: tab.current ? 0.7 : 0
                             Rectangle {
                                 anchors.fill: parent
@@ -271,7 +271,7 @@ PlasmaCore.Window {
                     radius: 7
                     color: close.down ? "#c74d47" : "#ff635c"
                     border.width: close.visualFocus ? 2 : 0
-                    border.color: "white"
+                    border.color: Kirigami.Theme.textColor
                 }
             }
             contentItem: Item {

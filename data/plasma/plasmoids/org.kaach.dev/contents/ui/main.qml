@@ -20,12 +20,12 @@ PlasmoidItem {
         readonly property var repos: facts.lines.filter(l => l[0] === "repo")
         readonly property var ports: facts.lines.filter(l => l[0] === "port").slice(0, 6)
         readonly property var boxes: facts.lines.filter(l => l[0] === "box").slice(0, 4)
-        readonly property color good: "#5fe3a1"
-        readonly property color busy: "#ffd08a"
-        readonly property color cool: "#7cc4ff"
+        readonly property color good: Kirigami.Theme.positiveTextColor
+        readonly property color busy: Kirigami.Theme.neutralTextColor
+        readonly property color cool: Kirigami.Theme.activeTextColor
 
         function ago(seconds) {
-            const minutes = Math.max(0, (Date.now() / 1000 - seconds) / 60);
+            const minutes = Math.max(0, (now / 1000 - seconds) / 60);
             return minutes < 1 ? i18n("now") : minutes < 60 ? i18n("%1m", Math.floor(minutes)) : minutes < 1440 ? i18n("%1h", Math.floor(minutes / 60)) : i18n("%1d", Math.floor(minutes / 1440));
         }
 
@@ -35,13 +35,17 @@ PlasmoidItem {
         Layout.preferredHeight: 304
 
         Shade { applet: root }
+        Covered { id: covered }
+        HoverHandler { onHoveredChanged: if (hovered) facts.refresh() }
+        property double now: Date.now()
         spacing: 1
 
         Shell {
             id: facts
             mode: "now"
-            every: 30000
-            wanted: root.visible
+            every: 120000 // "git status" is the dear part; pointing at the widget asks at once
+            wanted: root.visible && !covered.yes
+            onNewData: card.now = Date.now()
         }
 
         component Mono: PC.Label {
@@ -76,7 +80,7 @@ PlasmoidItem {
                 x: -8
                 width: parent.width + 16
                 radius: 8
-                color: "white"
+                color: Kirigami.Theme.textColor
                 opacity: line.hovered || line.visualFocus ? 0.12 : 0
                 Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
             }
@@ -138,7 +142,7 @@ PlasmoidItem {
                 name: modelData[1]
                 middle: modelData[2]
                 ends: false
-                dot: modelData[2].includes("unhealthy") ? "#ff6961" : card.good
+                dot: modelData[2].includes("unhealthy") ? Kirigami.Theme.negativeTextColor : card.good
             }
         }
         Item { Layout.fillHeight: true }

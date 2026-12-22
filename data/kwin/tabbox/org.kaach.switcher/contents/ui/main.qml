@@ -33,6 +33,8 @@ KWin.TabBoxSwitcher {
         y: area.y + (area.height - height) / 2
 
         mainItem: Item {
+            id: face
+            readonly property bool light: Kirigami.Theme.textColor.hslLightness < 0.5
             // "Report — Writer" reads as app and title; a caption without a dash is only a name.
             readonly property var words: (list.currentItem?.caption ?? "").split(/ [—–-] /)
             readonly property string app: words[words.length - 1]
@@ -62,10 +64,10 @@ KWin.TabBoxSwitcher {
                         anchors { fill: parent; margins: 2 }
                         radius: 22
                         gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.30) }
-                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.13) }
+                            GradientStop { position: 0; color: Qt.alpha(Kirigami.Theme.textColor, face.light ? 0.10 : 0.30) }
+                            GradientStop { position: 1; color: Qt.alpha(Kirigami.Theme.textColor, face.light ? 0.06 : 0.13) }
                         }
-                        border { width: 1; color: Qt.rgba(1, 1, 1, 0.34) }
+                        border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, face.light ? 0.14 : 0.34) }
                     }
                 }
                 delegate: Item {
@@ -97,8 +99,8 @@ KWin.TabBoxSwitcher {
                 anchors { fill: label; leftMargin: -14; rightMargin: -14; topMargin: -5; bottomMargin: -5 }
                 visible: label.visible
                 radius: height / 2
-                color: Qt.rgba(0, 0, 0, 0.42)
-                border { width: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+                color: face.light ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(0, 0, 0, 0.42)
+                border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.10) }
             }
             Row {
                 id: label

@@ -95,7 +95,7 @@ def rows():
     s.frame("hover", 9, .10, m, cls="Text")
     s.frame("pressed", 9, .55, m, cls="Highlight", rim=(.34, .10))
     s.frame("section", 9, .06, m, cls="Text")
-    s.add("separator", 40, 1, '<rect width="40" height="1" fill="#fff" fill-opacity=".12"/>')
+    s.add("separator", 40, 1, '<rect width="40" height="1" class="ColorScheme-Text" fill="currentColor" fill-opacity=".12"/>')
     s.save("widgets/listitem.svg")
 
     s = Controls()
@@ -107,6 +107,6 @@ def rows():
 
 
 if __name__ == "__main__":
-    for Sheet.theme in LOOKS:
+    for Sheet.theme, (Sheet.tokens, *_) in LOOKS.items():
         for part in (button, lineedit, bars, switch, rows):
             part()

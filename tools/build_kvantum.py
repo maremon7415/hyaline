@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generates data/kaach/Kvantum/Kaach: the glass inside Qt and KDE app windows.
 
+Kaach.* is the light theme and KaachDark.* the dark one: the widget style "kvantum" loads the first,
+"kvantum-dark" the second, both with theme=Kaach.
+
 Run after changing a token here or in build_assets.py; the output is committed.
 """
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 
-from build_assets import ACCENT, BASE, TEXT, VIEW, Sheet, write
+from build_assets import DARK, LIGHT, Sheet, write
 
-# .64 is the most see-through tint that keeps TEXT at 4.5:1 over a pure white wallpaper (see check()).
-WINDOW, WINDOW_IDLE = .64, .64
-CONTENT = .34           # extra tint of lists and pages, on top of the window
-MENU, TIP = .66, .72
 FILL = "41,113,212"     # accent dark enough for white text
 WHITE = "255,255,255"
 R_MENU, R_TIP, R_CTL, R_ITEM = 14, 10, 14, 9   # the menu radius is also its top and bottom padding, Kvantum has one number for both
@@ -21,6 +21,43 @@ SHADOW, TIP_SHADOW = 22, 12
 OPAQUE = ("systemsettings,kcmshell6,vlc,mpv,smplayer,smplayer2,dragonplayer,dragon,kaffeine,kmplayer,haruna,celluloid,kamoso,kdenlive,shotcut,avidemux,"
           "avidemux3_qt5,avidemux3_qt6,subtitlecomposer,obs,spectacle,flameshot,ksnip,peek,krita,digikam,VirtualBox,VirtualBoxVM,"
           "virt-manager,looking-glass-client,QtCreator,qtcreator,lyx,trojita,plasmashell,ksplashqml,kscreenlocker_greet")
+
+
+# What differs between the looks. `ink` draws hairlines, separators and grips: white on dark glass, the text colour on milk.
+# The dark WINDOW is the most see-through tint that keeps TEXT at 4.5:1 over a white wallpaper; light is checked over black.
+SKINS = {
+    "KaachDark": SimpleNamespace(
+        **vars(DARK), dark=True, ink=WHITE,
+        WINDOW=.64, WINDOW_IDLE=.64, CONTENT=.34, MENU=.66, TIP=.72,
+        cap={"normal": (WHITE, .07, (.30, .09)), "focused": (WHITE, .14, (.38, .13)), "pressed": (WHITE, .22, (.20, .16)),
+             "toggled": (WHITE, .20, (.36, .14)), "default": (FILL, .96, (.42, .12))},
+        field=(("0,0,0", .20, (.10, .16)), ("0,0,0", .28)),
+        seg={"normal": (WHITE, .05, (.07, .07)), "focused": (WHITE, .10, (.12, .08)), "pressed": (WHITE, .18, (.30, .10)), "toggled": (WHITE, .18, (.36, .12))},
+        pane=(.08, .08), group=(WHITE, .04, (.10, .06)),
+        sel={"focused": (WHITE, .08), "pressed": (FILL, .96), "toggled": (WHITE, .16), "toggled-inactive": (WHITE, .12), "pressed-inactive": (WHITE, .16)},
+        popup_rim=(.52, .20), popup_glow=.13, popup_shadow=.40, item_rim=(.34, .10),
+        sep=.13, tear=.3, bar=(.16, .10), line=.10, vline=.14, grip=.22, split=(.09, .30, .45), thumb=(.34, .52, .62),
+        rail=.18, knob_shadow=.22, knob_rim=0, tick=.35, track=.14, dim=.28, dial=(WHITE, .10, .2), dial_dot=WHITE,
+        box=((.10, .42), (.18, .62)), box_fill=None,
+        alt=(WHITE, .035), shades=("42,46,57", "84,90,106", "62,67,81", "12,13,18", "50,54,66"),
+        inactive="72,80,98", link="138,189,255", visited="196,174,255"),
+    "Kaach": SimpleNamespace(
+        **vars(LIGHT), dark=False, ink=LIGHT.TEXT,
+        WINDOW=.74, WINDOW_IDLE=.74, CONTENT=.62, MENU=.86, TIP=.92,
+        cap={"normal": (WHITE, .82, (.12, .24)), "focused": (WHITE, 1, (.18, .32)), "pressed": (LIGHT.TEXT, .12, (.24, .14)),
+             "toggled": (LIGHT.TEXT, .14, (.24, .16)), "default": (FILL, .24, (.34, .48))},  # pale: its text stays dark
+        field=((WHITE, .86, (.22, .14)), (WHITE, 1)),
+        seg={"normal": (LIGHT.TEXT, .05, (.05, .05)), "focused": (LIGHT.TEXT, .09, (.07, .07)), "pressed": (WHITE, .80, (.14, .26)), "toggled": (WHITE, .96, (.12, .26))},
+        pane=(.12, .12), group=(WHITE, .42, (.08, .12)),
+        # a row picked in a list without the keyboard focus: apps write dark text on it, so it is pale
+        sel={"focused": (LIGHT.TEXT, .06), "pressed": (FILL, .96), "toggled": (FILL, .20), "toggled-inactive": (LIGHT.TEXT, .10), "pressed-inactive": (LIGHT.TEXT, .14)},
+        popup_rim=(.10, .18), popup_glow=.60, popup_shadow=.22, item_rim=(.20, .30),
+        sep=.12, tear=.28, bar=(.10, .06), line=.10, vline=.13, grip=.24, split=(.10, .26, .40), thumb=(.30, .46, .56),
+        rail=.16, knob_shadow=.20, knob_rim=.20, tick=.30, track=.12, dim=.22, dial=(WHITE, .90, .24), dial_dot=LIGHT.ACCENT,
+        box=((.92, .38), (1, .55)), box_fill=WHITE,
+        alt=(LIGHT.TEXT, .035), shades=("228,232,240", "255,255,255", "238,241,246", "150,157,172", "202,208,220"),
+        inactive="214,219,229", link="14,86,190", visited="104,56,192"),
+}
 
 
 def paint(rgb, a):
@@ -33,13 +70,20 @@ def hexa(rgb, a=1):
 
 
 class Theme(Sheet):
+    def __init__(self, m):
+        super().__init__()
+        self.m = m
+        soft = (m.TEXT, .72)
+        self.tones = {"normal": soft, "focused": (m.TEXT, 1), "pressed": (m.TEXT, 1), "toggled": (m.TEXT, 1), "disabled": (m.TEXT, .28)}
+
     def tile(self, id_, w, h, body=""):
         # Kvantum scales an element by its bounding box, so the empty rect pins the size.
         self.add(id_, w, h, f'<rect width="{w}" height="{h}" fill-opacity="0"/>{body}')
 
-    def nine(self, name, r, fill=None, rim=(0, 0), line=1, inset=(0, 0), centre=True, rim_rgb=WHITE, shadow=None, glow=0):
+    def nine(self, name, r, fill=None, rim=(0, 0), line=1, inset=(0, 0), centre=True, rim_rgb=None, shadow=None, glow=0):
         """Rounded surface cut in 9. rim = (top, bottom) alpha of the edge light; inset = empty (x, y) border;
         glow = light bent inwards by a thick glass edge."""
+        rim_rgb = rim_rgb or self.m.ink
         ix, iy = inset
         s, alpha = shadow or (0, 0)
         ix, iy = ix + s, iy + s
@@ -84,98 +128,94 @@ class Theme(Sheet):
 
     def surface(self, name, r, small=4, states=None, **kw):
         """A control: `expand-` pieces give the real radius, the plain ones serve places too tight for it."""
-        for state, (fill, rim) in states.items():
+        for state, (rgb, a, rim) in states.items():
+            fill = paint(rgb, a)
             suffix = f"-{state}" if state else ""
             self.nine(name + suffix, small, fill, rim, **kw)
             self.nine(f"expand-{name}{suffix}", r, fill, rim, **kw)
 
     def ring(self, name, r):
-        self.nine(name, 4, None, (1, 1), line=2, centre=False, rim_rgb=ACCENT)
-        self.nine(f"expand-{name}", r, None, (1, 1), line=2, rim_rgb=ACCENT)
+        self.nine(name, 4, None, (1, 1), line=2, centre=False, rim_rgb=self.m.ACCENT)
+        self.nine(f"expand-{name}", r, None, (1, 1), line=2, rim_rgb=self.m.ACCENT)
 
     def icon(self, name, d, width=1.8, tones=None):
-        for state, (rgb, a) in (tones or TONES).items():
+        for state, (rgb, a) in (tones or self.tones).items():
             self.tile(f"{name}-{state}", 16, 16, f'<path d="{d}" fill="none" stroke="rgb({rgb})" stroke-opacity="{a}" stroke-width="{width}" '
                       'stroke-linecap="round" stroke-linejoin="round"/>')
 
 
-TONES = {"normal": (TEXT, .72), "focused": (TEXT, 1), "pressed": (TEXT, 1), "toggled": (TEXT, 1), "disabled": (TEXT, .28)}
 CHEVRON = {"up": "M4 10l4-4 4 4", "down": "M4 6l4 4 4-4", "left": "M10 4l-4 4 4 4", "right": "M6 4l4 4-4 4"}
 
 
-def svg():
-    t = Theme()
+def svg(theme, m):
+    t = Theme(m)
+    ink = m.ink
     full = lambda rgb, a: f'<rect width="16" height="16" {paint(rgb, a)}/>'
-    t.tile("window-normal", 16, 16, full(BASE, 1))
-    t.tile("glass-normal", 16, 16, full(BASE, WINDOW))
-    t.tile("glass-normal-inactive", 16, 16, full(BASE, WINDOW_IDLE))
+    t.tile("window-normal", 16, 16, full(m.BASE, 1))
+    t.tile("glass-normal", 16, 16, full(m.BASE, m.WINDOW))
+    t.tile("glass-normal-inactive", 16, 16, full(m.BASE, m.WINDOW_IDLE))
 
     # buttons, combo boxes, toolbar groups
-    t.surface("cap", R_CTL, states={
-        "normal": (paint(WHITE, .07), (.30, .09)), "focused": (paint(WHITE, .14), (.38, .13)),
-        "pressed": (paint(WHITE, .22), (.20, .16)), "toggled": (paint(WHITE, .20), (.36, .14)),
-        "default": (paint(FILL, .96), (.42, .12))})
+    t.surface("cap", R_CTL, states=m.cap)
     t.ring("cap-focus", R_CTL)
     t.tile("button-default-indicator", 8, 8)
-    t.surface("field", R_CTL, states={"normal": (paint("0,0,0", .20), (.10, .16))})
-    t.surface("field", R_CTL, states={"focused": (paint("0,0,0", .28), (.95, .95))}, line=2, rim_rgb=ACCENT)
+    plain, (rgb, a) = m.field
+    t.surface("field", R_CTL, states={"normal": plain})
+    t.surface("field", R_CTL, states={"focused": (rgb, a, (.95, .95))}, line=2, rim_rgb=m.ACCENT)
 
     # tabs: a joined track with a raised segment
-    t.surface("seg", R_CTL, states={
-        "normal": (paint(WHITE, .05), (.07, .07)), "focused": (paint(WHITE, .10), (.12, .08)),
-        "pressed": (paint(WHITE, .18), (.30, .10)), "toggled": (paint(WHITE, .18), (.36, .12))})
+    t.surface("seg", R_CTL, states=m.seg)
     t.ring("seg-focus", R_CTL)
 
     # containers
-    t.nine("pane-normal", 8, None, (.08, .08))
-    t.surface("group", 12, small=6, states={"normal": (paint(WHITE, .04), (.10, .06))})
-    t.surface("sel", R_ITEM, states={
-        "focused": (paint(WHITE, .08), (0, 0)), "pressed": (paint(FILL, .96), (0, 0)), "toggled": (paint(WHITE, .16), (0, 0)),
-        "toggled-inactive": (paint(WHITE, .12), (0, 0)), "pressed-inactive": (paint(WHITE, .16), (0, 0))})
+    t.nine("pane-normal", 8, None, m.pane)
+    t.surface("group", 12, small=6, states={"normal": m.group})
+    t.surface("sel", R_ITEM, states={state: (rgb, a, (0, 0)) for state, (rgb, a) in m.sel.items()})
 
     # menus and tooltips; the shadow pieces carry the frame too
-    for name, r, a, depth in (("menu", R_MENU, MENU, SHADOW), ("tip", R_TIP, TIP, TIP_SHADOW)):
-        t.nine(f"{name}-normal", r, paint(BASE, a), (.52, .20), glow=.13)
-        t.nine(f"{name}-shadow", r, paint(BASE, a), (.52, .20), shadow=(depth, .40), glow=.13)
+    for name, r, a, depth in (("menu", R_MENU, m.MENU, SHADOW), ("tip", R_TIP, m.TIP, TIP_SHADOW)):
+        t.nine(f"{name}-normal", r, paint(m.BASE, a), m.popup_rim, glow=m.popup_glow)
+        t.nine(f"{name}-shadow", r, paint(m.BASE, a), m.popup_rim, shadow=(depth, m.popup_shadow), glow=m.popup_glow)
         for side in ("top", "bottom", "left", "right"):
             t.tile(f"{name}-shadow-hint-{side}", *((16, depth) if side in ("top", "bottom") else (depth, 16)))
     for state in ("focused", "pressed", "toggled"):
-        t.nine(f"item-{state}", R_ITEM, paint(FILL, .96), (.34, .10), inset=(6, 0), glow=.10)
-        t.nine(f"expand-item-{state}", R_ITEM, paint(FILL, .96), (.34, .10), inset=(6, 0), glow=.10)
-    t.tile("item-separator", 200, 11, f'<rect x="9" y="5" width="182" height="1" {paint(WHITE, .13)}/>')
-    t.tile("item-tearoff-normal", 20, 8, f'<rect x="4" y="3.5" width="12" height="1" {paint(WHITE, .3)}/>')
-    t.surface("bar", 6, states={"pressed": (paint(WHITE, .16), (0, 0)), "toggled": (paint(WHITE, .16), (0, 0)), "focused": (paint(WHITE, .10), (0, 0))})
+        t.nine(f"item-{state}", R_ITEM, paint(FILL, .96), m.item_rim, inset=(6, 0), glow=.10, rim_rgb=WHITE)
+        t.nine(f"expand-item-{state}", R_ITEM, paint(FILL, .96), m.item_rim, inset=(6, 0), glow=.10, rim_rgb=WHITE)
+    t.tile("item-separator", 200, 11, f'<rect x="9" y="5" width="182" height="1" {paint(ink, m.sep)}/>')
+    t.tile("item-tearoff-normal", 20, 8, f'<rect x="4" y="3.5" width="12" height="1" {paint(ink, m.tear)}/>')
+    t.surface("bar", 6, states={state: (ink, m.bar[state == "focused"], (0, 0)) for state in ("pressed", "toggled", "focused")})
 
     # headers, separators
     t.tile("header-normal", 16, 16)
-    line = lambda a: f'<rect width="16" height="1" y="15" {paint(WHITE, a)}/>'
-    t.tile("header-normal-bottom", 16, 16, line(.10))
+    line = lambda a: f'<rect width="16" height="1" y="15" {paint(ink, a)}/>'
+    t.tile("header-normal-bottom", 16, 16, line(m.line))
     for pos in ("top", "left", "right", "topleft", "topright"):
         t.tile(f"header-normal-{pos}", 16, 16)
     for pos in ("bottomleft", "bottomright"):
-        t.tile(f"header-normal-{pos}", 16, 16, line(.10))
-    t.tile("header-separator", 4, 24, f'<rect x="1.5" y="6" width="1" height="12" {paint(WHITE, .14)}/>')
-    t.tile("tool-separator", 8, 24, f'<rect x="3.5" y="5" width="1" height="14" {paint(WHITE, .14)}/>')
-    t.tile("tool-handle", 8, 24, f'<rect x="3" y="7" width="2" height="10" rx="1" {paint(WHITE, .22)}/>')
-    for state, a in (("normal", .09), ("focused", .30), ("pressed", .45)):
-        t.tile(f"split-{state}", 1, 16, f'<rect width="1" height="16" {paint(WHITE, a)}/>')
+        t.tile(f"header-normal-{pos}", 16, 16, line(m.line))
+    t.tile("header-separator", 4, 24, f'<rect x="1.5" y="6" width="1" height="12" {paint(ink, m.vline)}/>')
+    t.tile("tool-separator", 8, 24, f'<rect x="3.5" y="5" width="1" height="14" {paint(ink, m.vline)}/>')
+    t.tile("tool-handle", 8, 24, f'<rect x="3" y="7" width="2" height="10" rx="1" {paint(ink, m.grip)}/>')
+    for state, a in zip(("normal", "focused", "pressed"), m.split):
+        t.tile(f"split-{state}", 1, 16, f'<rect width="1" height="16" {paint(ink, a)}/>')
     t.tile("splitgrip-normal", 1, 7)
     t.tile("grip-normal", 16, 16)
     t.tile("size-normal", 13, 13)
 
     # scrollbar, slider, progress: thin pills
-    for state, a in (("normal", .34), ("focused", .52), ("pressed", .62)):
-        t.nine(f"thumb-{state}", 3, paint(WHITE, a), inset=(2, 2), centre=False)
-    t.nine("rail-normal", 2, paint(WHITE, .18), centre=False)
-    t.nine("rail-toggled", 2, paint(ACCENT, 1), centre=False)
-    knob = lambda a: (f'<rect x="1" y="1.5" width="16" height="24" rx="8" {paint("0,0,0", .22)}/>'
-                      f'<rect x="1.5" y="1" width="15" height="24" rx="7.5" {paint("250,251,254", a)}/>')
+    for state, a in zip(("normal", "focused", "pressed"), m.thumb):
+        t.nine(f"thumb-{state}", 3, paint(ink, a), inset=(2, 2), centre=False)
+    t.nine("rail-normal", 2, paint(ink, m.rail), centre=False)
+    t.nine("rail-toggled", 2, paint(m.ACCENT, 1), centre=False)
+    knob = lambda a: (f'<rect x="1" y="1.5" width="16" height="24" rx="8" {paint("0,0,0", m.knob_shadow)}/>'
+                      f'<rect x="1.5" y="1" width="15" height="24" rx="7.5" {paint("250,251,254", a)}/>'
+                      + (f'<rect x="1.5" y="1" width="15" height="24" rx="7.5" fill="none" stroke="rgb({ink})" stroke-opacity="{m.knob_rim}"/>' if m.knob_rim else ""))
     for state, a in (("normal", .95), ("focused", 1), ("pressed", 1), ("disabled", .35)):
         t.tile(f"knob-{state}", 18, 26, knob(a))
-    t.tile("rail-tick-normal", 5, 1, f'<rect width="5" height="1" {paint(WHITE, .35)}/>')
-    t.nine("track-normal", 3, paint(WHITE, .14))
-    t.nine("track-fill-normal", 3, paint(ACCENT, 1))
-    t.nine("track-fill-disabled", 3, paint(WHITE, .28))
+    t.tile("rail-tick-normal", 5, 1, f'<rect width="5" height="1" {paint(ink, m.tick)}/>')
+    t.nine("track-normal", 3, paint(ink, m.track))
+    t.nine("track-fill-normal", 3, paint(m.ACCENT, 1))
+    t.nine("track-fill-disabled", 3, paint(ink, m.dim))
 
     checks(t)
     for d, path in CHEVRON.items():
@@ -193,13 +233,15 @@ def svg():
     for name, d in (("close", cross), ("maximize", "M4.500 4.500h7v7h-7z"), ("restore", "M6 6V4h6v6h-2M4 6h6v6H4z"), ("minimize", "M4 8h8"), ("shade", CHEVRON["up"])):
         t.icon(f"mdi-{name}", d, 1.5)
     t.tile("mdi-menu-normal", 16, 16)
-    t.tile("dial", 40, 40, f'<circle cx="20" cy="20" r="17" {paint(WHITE, .10)}/><circle cx="20" cy="20" r="16.500" fill="none" stroke="#fff" stroke-opacity=".2"/>')
+    t.tile("dial", 40, 40, f'<circle cx="20" cy="20" r="17" {paint(*m.dial[:2])}/><circle cx="20" cy="20" r="16.500" fill="none" stroke="{"#fff" if m.dark else f"rgb({ink})"}" stroke-opacity="{str(m.dial[2]).lstrip("0")}"/>')
     t.tile("dial-notches", 40, 40)
-    t.tile("dial-handle", 8, 8, f'<circle cx="4" cy="4" r="3" {paint(WHITE, .95)}/>')
-    t.tile("dial-focus", 40, 40, f'<circle cx="20" cy="20" r="18.500" fill="none" stroke="rgb({ACCENT})" stroke-width="2"/>')
-    t.nine("focus", 6, None, (1, 1), line=2, centre=False, rim_rgb=ACCENT)
+    t.tile("dial-handle", 8, 8, f'<circle cx="4" cy="4" r="3" {paint(m.dial_dot, .95)}/>')
+    t.tile("dial-focus", 40, 40, f'<circle cx="20" cy="20" r="18.500" fill="none" stroke="rgb({m.ACCENT})" stroke-width="2"/>')
+    t.nine("focus", 6, None, (1, 1), line=2, centre=False, rim_rgb=m.ACCENT)
+    if not m.dark:  # the submenu arrow sits on the accent row
+        t.icon("item-right", CHEVRON["right"], tones={**t.tones, "focused": (WHITE, 1), "pressed": (WHITE, 1), "toggled": (WHITE, 1)})
 
-    write("kaach/Kvantum/Kaach/Kaach.svg", f'<svg xmlns="http://www.w3.org/2000/svg" width="{t.x}" height="220" viewBox="0 0 {t.x} 220">'
+    write(f"kaach/Kvantum/Kaach/{theme}.svg", f'<svg xmlns="http://www.w3.org/2000/svg" width="{t.x}" height="220" viewBox="0 0 {t.x} 220">'
           f'<!-- SPDX-License-Identifier: GPL-3.0-or-later; generated by tools/build_kvantum.py --><defs>{"".join(t.defs)}</defs>{"".join(t.out)}</svg>\n')
 
 
@@ -207,27 +249,32 @@ def checks(t):
     tick = '<path d="M4.600 8.300l2.500 2.500 4.500-5.400" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>'
     dash = '<path d="M5 8h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
     dot = f'<circle cx="8" cy="8" r="2.800" {paint(WHITE, 1)}/>'
+    m = t.m
+    stroke = "#fff" if m.dark else f"rgb({m.ink})"
     for kind, rx, on in (("check", 4.5, tick), ("radio", 8, dot)):
-        for state, a, rim in (("normal", .10, .42), ("focused", .18, .62)):
-            off = (f'<rect width="16" height="16" rx="{rx}" {paint(WHITE, a)}/>'
-                   f'<rect x=".5" y=".5" width="15" height="15" rx="{rx - .5}" fill="none" stroke="#fff" stroke-opacity="{rim}"/>')
+        for state, (a, rim) in zip(("normal", "focused"), m.box):
+            off = (f'<rect width="16" height="16" rx="{rx}" {paint(m.box_fill or WHITE, a)}/>'
+                   f'<rect x=".5" y=".5" width="15" height="15" rx="{rx - .5}" fill="none" stroke="{stroke}" stroke-opacity="{rim}"/>')
             lit = f'<rect width="16" height="16" rx="{rx}" {paint(FILL if state == "normal" else "60,135,236", 1)}/>'
             t.tile(f"{kind}-{state}", 16, 16, off)
             t.tile(f"{kind}-checked-{state}", 16, 16, lit + on)
             if kind == "check":
                 t.tile(f"{kind}-tristate-{state}", 16, 16, lit + dash)
     # On the accent row of a menu the filled box would vanish, so menus use bare marks.
+    # a light menu needs dark marks until the accent row is under them
+    mark = lambda on, state: on if m.dark or state == "focused" else on.replace("#fff", stroke).replace(f"rgb({WHITE})", stroke)
     for state in ("normal", "focused"):
         for kind, on in (("check", tick), ("radio", dot)):
             t.tile(f"menu-{kind}-{state}", 16, 16)
-            t.tile(f"menu-{kind}-checked-{state}", 16, 16, on)
-        t.tile(f"menu-check-tristate-{state}", 16, 16, dash)
+            t.tile(f"menu-{kind}-checked-{state}", 16, 16, mark(on, state))
+        t.tile(f"menu-check-tristate-{state}", 16, 16, mark(dash, state))
 
 
-def config():
+def config(theme, m):
     sizes = lambda key, *v: "\n".join(f"{key}.{side}={n}" for side, n in zip(("top", "bottom", "left", "right"), v if len(v) == 4 else v * 4))
     text = lambda **c: "\n".join(f"text.{k.replace('_', '.')}.color={v}" for k, v in c.items())
-    main, soft, idle = hexa(TEXT), hexa(TEXT, .86), hexa(TEXT, .78)
+    main, soft, idle = hexa(m.TEXT), hexa(m.TEXT, .86), hexa(m.TEXT, .78)
+    lit = "#ffffff" if m.dark else main    # text on a button or a raised tab
     part = lambda name, frame=None, inside=None, *rest: "\n".join((
         f"[{name}]", *(() if name == "PanelButtonCommand" else ("inherits=PanelButtonCommand",)),
         f"frame={'true' if frame else 'false'}", *((f"frame.element={frame}",) if frame else ()),
@@ -302,25 +349,25 @@ toolbar_icon_size=22
 respect_DE=true
 
 [GeneralColors]
-window.color={hexa(BASE, WINDOW)}
-base.color={hexa(VIEW, CONTENT)}
-alt.base.color={hexa(WHITE, .035)}
-button.color={hexa("42,46,57")}
-light.color={hexa("84,90,106")}
-mid.light.color={hexa("62,67,81")}
-dark.color={hexa("12,13,18")}
-mid.color={hexa("50,54,66")}
+window.color={hexa(m.BASE, m.WINDOW)}
+base.color={hexa(m.VIEW, m.CONTENT)}
+alt.base.color={hexa(*m.alt)}
+button.color={hexa(m.shades[0])}
+light.color={hexa(m.shades[1])}
+mid.light.color={hexa(m.shades[2])}
+dark.color={hexa(m.shades[3])}
+mid.color={hexa(m.shades[4])}
 highlight.color={hexa(FILL)}
-inactive.highlight.color={hexa("72,80,98")}
+inactive.highlight.color={hexa(m.inactive)}
 text.color={main}
 window.text.color={main}
 button.text.color={main}
-disabled.text.color={hexa(TEXT, .58)}
-tooltip.base.color={hexa(VIEW)}
+disabled.text.color={hexa(m.TEXT, .58)}
+tooltip.base.color={hexa(m.VIEW)}
 tooltip.text.color={main}
-highlight.text.color=#ffffff
-link.color={hexa("138,189,255")}
-link.visited.color={hexa("196,174,255")}
+highlight.text.color=#ffffff{"" if m.dark else chr(10) + "inactive.highlight.text.color=" + main}
+link.color={hexa(m.link)}
+link.visited.color={hexa(m.visited)}
 progress.indicator.text.color=#ffffff
 
 [Hacks]
@@ -340,7 +387,7 @@ no_selection_tint=true
     out += [
         part("PanelButtonCommand", "cap", "cap", "frame.expandedElement=cap", *cap, "focusFrame=true", "indicator.element=arrow", "indicator.size=10",
              "text.margin=true", sizes("text.margin", 3, 3, 8, 8), "text.iconspacing=5", "text.shadow=false", "min_height=+0.2font",
-             text(normal="#ffffff", focus="#ffffff", press="#ffffff", toggle="#ffffff", normal_inactive=soft, toggle_inactive=soft)),
+             text(normal=lit, focus=lit, press=lit, toggle=lit, normal_inactive=soft, toggle_inactive=soft)),
         part("PanelButtonTool", "cap", "cap", sizes("text.margin", 3, 3, 4, 4)),
         part("ToolbarButton", "cap", "cap"),
         part("Dock"), part("DockTitle", None, None, "text.bold=true", text(normal=soft, focus=main)),
@@ -354,7 +401,7 @@ no_selection_tint=true
         "[IndicatorArrow]\nindicator.element=arrow\nindicator.size=10\n",
         part("ToolboxTab", None, None, text(normal=soft, press=main, focus=main)),
         part("Tab", "seg", "seg", "frame.expandedElement=seg", "indicator.element=tab", "indicator.size=14", sizes("text.margin", 3, 3, 10, 10),
-             "min_width=5font", text(normal=soft, focus=main, press="#ffffff", toggle="#ffffff", normal_inactive=idle, toggle_inactive=main)),
+             "min_width=5font", text(normal=soft, focus=main, press=lit, toggle=lit, normal_inactive=idle, toggle_inactive=main)),
         part("TabFrame", "group", "group", sizes("frame", 6), "frame.expandedElement=group", "frame.expansion=24"),
         part("TabBarFrame"),
         part("TreeExpander", None, None, "indicator.element=tree", "indicator.size=11"),
@@ -369,7 +416,7 @@ no_selection_tint=true
         part("Progressbar", "track", "track", sizes("frame", 3), "frame.expansion=0", "text.margin=false", text(normal=main, press=main, toggle=main, focus=main)),
         part("ProgressbarContents", "track-fill", "track-fill", sizes("frame", 3), "frame.expansion=0"),
         part("ItemView", "sel", "sel", "frame.expandedElement=sel", "frame.expansion=16", sizes("frame", 2), sizes("text.margin", 2, 2, 1, 1), "min_height=0",
-             text(normal=main, focus=main, press="#ffffff", toggle="#ffffff", normal_inactive=main, press_inactive=main, toggle_inactive=main)),
+             text(normal=main, focus=main, press="#ffffff", toggle="#ffffff" if m.dark else main, normal_inactive=main, press_inactive=main, toggle_inactive=main)),
         part("Splitter", None, "split", "indicator.element=splitgrip", "indicator.size=0"),
         part("Scrollbar", None, None, "indicator.size=0"),
         part("ScrollbarSlider", "thumb", None, sizes("frame", 5), "frame.expansion=0", "indicator.element=grip", "indicator.size=0"),
@@ -388,34 +435,42 @@ no_selection_tint=true
     ]
     for name in ("Window", "Dialog"):
         out += [f"[{name}]\ninterior=true\ninterior.element=window\n", f"[{name}Translucent]\ninterior=true\ninterior.element=glass\n"]
-    write("kaach/Kvantum/Kaach/Kaach.kvconfig", "# SPDX-License-Identifier: GPL-3.0-or-later\n# Generated by tools/build_kvantum.py\n" + "\n".join(out))
+    write(f"kaach/Kvantum/Kaach/{theme}.kvconfig", "# SPDX-License-Identifier: GPL-3.0-or-later\n# Generated by tools/build_kvantum.py\n" + "\n".join(out))
 
 
-def contrast(fg, *layers):
-    """WCAG ratio of fg over (rgb, alpha) layers stacked on a white wallpaper."""
+def contrast(fg, *layers, wall=255):
+    """WCAG ratio of fg over (rgb, alpha) layers stacked on a plain grey wallpaper."""
     lum = lambda c: sum(k * (v / 255 / 12.92 if v <= 10 else ((v / 255 + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), c))
     rgb = lambda s: [int(v) for v in s.split(",")]
-    back = [255] * 3
+    back = [wall] * 3
     for colour, a in layers:
         back = [b * (1 - a) + c * a for b, c in zip(back, rgb(colour))]
     hi, lo = sorted((lum(rgb(fg)), lum(back)), reverse=True)
     return (hi + .05) / (lo + .05)
 
 
-def check():
-    for f in ("Kaach.svg",):
-        import build_assets
-        ids = [e.get("id") for e in ET.parse(build_assets.DATA / "kaach/Kvantum/Kaach" / f).iter() if e.get("id")]
-        assert len(ids) == len(set(ids)), "duplicate SVG ids"
-    glass = (BASE, WINDOW)
-    for what, fg, layers in (("window text", TEXT, [glass]), ("content text", TEXT, [glass, (VIEW, CONTENT)]), ("menu text", TEXT, [(BASE, MENU)]),
-                             ("tooltip text", TEXT, [(BASE, TIP)]), ("button text", WHITE, [glass, (WHITE, .07)]), ("selected text", WHITE, [glass, (FILL, .96)])):
-        ratio = contrast(fg, *layers)
-        print(f"{what}: {ratio:.2f}:1 over white")
+def check(name, m):
+    import build_assets
+    ids = [e.get("id") for e in ET.parse(build_assets.DATA / f"kaach/Kvantum/Kaach/{name}.svg").iter() if e.get("id")]
+    assert len(ids) == len(set(ids)), "duplicate SVG ids"
+    wall = 255 if m.dark else 0     # the backdrop that hurts most
+    glass = (m.BASE, m.WINDOW)
+    content = [glass, (m.VIEW, m.CONTENT)]
+    pairs = [("window text", m.TEXT, [glass]), ("content text", m.TEXT, content), ("menu text", m.TEXT, [(m.BASE, m.MENU)]),
+             ("tooltip text", m.TEXT, [(m.BASE, m.TIP)]), ("button text", WHITE if m.dark else m.TEXT, [glass, m.cap["normal"][:2]]),
+             ("selected text", WHITE, [glass, (FILL, .96)])]
+    if not m.dark:
+        pairs += [("pressed button text", m.TEXT, [glass, m.cap["toggled"][:2]]), ("unfocused selection text", m.TEXT, content + [m.sel["toggled"]]),
+                  ("default button text", m.TEXT, [glass, m.cap["default"][:2]]),
+                  ("link", m.link, content), ("visited link", m.visited, content)]
+    for what, fg, layers in pairs:
+        ratio = contrast(fg, *layers, wall=wall)
+        print(f"{name} {what}: {ratio:.2f}:1 over {'white' if wall else 'black'}")
         assert ratio >= 4.5, what
 
 
 if __name__ == "__main__":
-    svg()
-    config()
-    check()
+    for name, m in SKINS.items():
+        svg(name, m)
+        config(name, m)
+        check(name, m)

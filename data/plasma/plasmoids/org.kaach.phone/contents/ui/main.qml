@@ -210,7 +210,7 @@ PlasmoidItem {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         text: card.containsDrag ? i18n("Drop to send") : card.news || (card.near ? "" : i18n("Out of reach"))
-                        color: card.failed && card.news ? "#ffb3ad" : Kirigami.Theme.textColor
+                        color: card.failed && card.news ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                         elide: Text.ElideRight
                         font.pixelSize: 13
                         opacity: 0.9
@@ -274,8 +274,8 @@ PlasmoidItem {
                         implicitWidth: 40
                         implicitHeight: card.roomy ? 54 : 42
                         radius: 17
-                        tint: Qt.rgba(1, 1, 1, 0.13)
-                        hoverTint: Qt.rgba(1, 1, 1, 0.24)
+                        tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
+                        hoverTint: Shared.ink(Kirigami.Theme.textColor, 0.24)
                         Accessible.name: text
                         Tip {
                             text: action.text

@@ -25,6 +25,7 @@ Item {
     property alias water: look.water
     property alias widgetCards: look.widgetCards
     property alias clockSeconds: look.clockSeconds
+    property alias widgetMemory: look.widgetMemory
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     property var dockPanel: null // the dock's window, set by the dock
     property bool dockWanted: false // keep the dock in view
@@ -32,6 +33,17 @@ Item {
     function resetLook() {
         Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
             clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true });
+    }
+
+    // ---- surfaces that fit both colour schemes. "text" is the text colour of the place they lie on. ----
+    function ink(text, strength) { // a wash that lifts buttons and rows; dark ink stains more than white light
+        return Qt.alpha(text, text.hslLightness > 0.5 ? strength : strength * 0.62);
+    }
+    function well(text, depth) { // something sunk: fields and tracks
+        return text.hslLightness > 0.5 ? Qt.rgba(0, 0, 0, depth) : Qt.rgba(0.10, 0.13, 0.22, depth * 0.32);
+    }
+    function pane(text, depth) { // a card on top of the glass: smoke on dark glass, milk on light
+        return text.hslLightness > 0.5 ? Qt.rgba(0.03, 0.04, 0.07, depth) : Qt.rgba(1, 1, 1, Math.min(0.92, depth * 1.55));
     }
 
     // The time as the user wants to read it.
@@ -86,6 +98,23 @@ Item {
         ticket++;
         loading = false;
         refresh();
+    }
+    Timer { // the network is often not up yet right after login or waking up
+        id: again
+        interval: 60000
+        onTriggered: shared.refresh()
+    }
+    Timer { // a connection that died during sleep never answers
+        interval: 30000
+        running: shared.loading
+        onTriggered: {
+            shared.ticket++;
+            shared.unanswered();
+        }
+    }
+    function unanswered() {
+        fail(ki18n.i18n("Weather is unavailable right now"));
+        again.restart();
     }
     // Widgets call this when they become visible.
     function refresh() {
@@ -160,7 +189,7 @@ Item {
             if (reply) {
                 done(reply);
             } else {
-                fail(ki18n.i18n("Weather is unavailable right now"));
+                unanswered();
             }
         };
         request.open("GET", url);
@@ -180,9 +209,9 @@ Item {
         if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
         return "rain";
     }
-    function tint(code, day) {
-        const g = glyph(code, day);
-        return g === "sun" || g === "cloud-sun" || g === "storm" ? "#ffc95c" : g === "rain" || g === "snow" ? "#7cc4ff" : "#dfe6f7";
+    function tint(code, day, ink) {
+        const g = glyph(code, day), dark = ink.hslLightness > 0.5;
+        return g === "sun" || g === "cloud-sun" || g === "storm" ? (dark ? "#ffc95c" : "#d98200") : g === "rain" || g === "snow" ? (dark ? "#7cc4ff" : "#1f7fd6") : ink;
     }
     function words(code) {
         if (code === 0) return ki18n.i18n("Clear");
@@ -218,6 +247,7 @@ Item {
         property bool water: true
         property bool widgetCards: false
         property bool clockSeconds: true
+        property string widgetMemory: "{}" // settings of desktop widgets that were switched off, by type
     }
     Settings {
         id: store

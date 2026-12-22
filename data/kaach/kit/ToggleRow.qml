@@ -41,7 +41,7 @@ RowLayout {
 
         background: Rectangle {
             radius: 9
-            color: Qt.rgba(1, 1, 1, label.hovered ? 0.07 : 0)
+            color: Shared.ink(Kirigami.Theme.textColor, label.hovered ? 0.07 : 0)
             border.width: label.visualFocus ? 2 : 0
             border.color: Kirigami.Theme.focusColor
         }

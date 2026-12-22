@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.components as PC
 
@@ -27,7 +28,7 @@ Item {
             Layout.alignment: Qt.AlignCenter
             implicitWidth: empty.wide ? Math.min(76, empty.height * 0.6, empty.width * 0.28) : 64
             implicitHeight: implicitWidth
-            tint: Qt.rgba(0.03, 0.04, 0.07, 0.30)
+            tint: Shared.pane(Kirigami.Theme.textColor, 0.30)
             Glyph { anchors.centerIn: parent; size: parent.width * 0.42; name: empty.glyph }
         }
         ColumnLayout {
@@ -62,7 +63,7 @@ Item {
                 visible: text.length > 0
                 text: empty.action
                 size: 30
-                tint: Qt.rgba(0.03, 0.04, 0.07, 0.30)
+                tint: Shared.pane(Kirigami.Theme.textColor, 0.30)
                 onClicked: empty.acted()
             }
         }

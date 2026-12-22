@@ -178,6 +178,8 @@ PlasmoidItem {
             bottomRightRadius: card.round
             visible: opacity > 0
             opacity: card.busy && card.current ? 1 : 0
+            Kirigami.Theme.inherit: false // white on the picture, whatever the scheme
+            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
             gradient: Gradient {
                 GradientStop { position: 0; color: "transparent" }
                 GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.62) }

@@ -65,8 +65,9 @@ PlasmoidItem {
         Keys.onSpacePressed: root.openIsland()
         onWheel: wheel => {
             if (root.sink) {
-                const next = root.sink.volume + Math.sign(wheel.angleDelta.y) * 65536 * 0.05;
-                root.sink.volume = Math.max(0, Math.min(65536, next));
+                // By the size of the step: a touchpad sends many small ones. Never below what is set, if that is over 100 %.
+                const now = root.sink.volume;
+                root.sink.volume = Math.max(0, Math.min(Math.max(65536, now), now + wheel.angleDelta.y / 120 * 65536 * 0.05));
             }
         }
 

@@ -5,6 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.notificationmanager as Notifications
 import org.kde.taskmanager as TaskManager
+import "../../../../../kaach/kit"
 
 // Notifications leave the pill as a drop, which lands as a glass card and is drawn back in when its time is up.
 // The cards are windows (ToastCard); everything that flows is drawn on one overlay above them.
@@ -160,7 +161,9 @@ Item {
             Qt.callLater(toasts.next);
         }
         onObjectRemoved: (index, card) => {
-            notes.startTimeout(card.noteId); // filtered out, not closed: Plasma counts again
+            if (!card.job) { // a job may have the same number as a notification
+                notes.startTimeout(card.noteId); // filtered out, not closed: Plasma counts again
+            }
             toasts.removed(card);
         }
     }
@@ -355,7 +358,12 @@ Item {
         color: "transparent"
         width: toasts.cardWidth + 80
         height: Math.min(640, toasts.host.Screen.height)
-        onVisibleChanged: if (!visible) ready = false
+        onVisibleChanged: {
+            if (!visible) {
+                ready = false;
+                Qt.callLater(() => stage.visible = toasts.busy && toasts.animated); // closed with its monitor, not by us
+            }
+        }
         onFrameSwapped: {
             if (!ready) {
                 ready = true;
@@ -387,7 +395,7 @@ Item {
             readonly property real pillShare: toasts.pillShare
             readonly property real dropShare: stage.share
             readonly property color pillTint: toasts.skin.tint
-            readonly property color dropTint: Qt.rgba(0.05, 0.06, 0.09, 0.62)
+            readonly property color dropTint: Shared.pane(Kirigami.Theme.textColor, 0.62)
 
             anchors.fill: parent
             visible: toasts.pillShare > 0 || stage.share > 0 && flight.running

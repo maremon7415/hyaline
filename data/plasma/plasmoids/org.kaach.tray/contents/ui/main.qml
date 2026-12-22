@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Layouts
+import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 import org.kde.pipewire.monitor as Monitor
 import org.kde.plasma.components as PC
@@ -91,7 +92,11 @@ PlasmoidItem {
         id: cameras
         role: Monitor.MediaRole.Camera
     }
-    Audio.SourceOutputModel { id: recorders }
+    Audio.PulseObjectFilterModel { // volume meters and loopbacks are no recordings
+        id: recorders
+        filters: [{ role: "VirtualStream", value: false }]
+        sourceModel: Audio.SourceOutputModel {}
+    }
 
     MenuSource {
         id: apps
@@ -145,7 +150,8 @@ PlasmoidItem {
             visible: seen || heard
             implicitWidth: 18
             label: seen && heard ? i18n("Camera and microphone are in use") : seen ? i18n("The camera is in use") : i18n("The microphone is in use")
-            onClicked: Qt.openUrlExternally("settings://kcm_pulseaudio")
+            onClicked: KCM.KCMLauncher.openSystemSettings("kcm_pulseaudio")
+            Keys.onReturnPressed: KCM.KCMLauncher.openSystemSettings("kcm_pulseaudio")
             Rectangle {
                 anchors.centerIn: parent
                 width: 7
@@ -212,12 +218,16 @@ PlasmoidItem {
             label: drives.trouble || (drives.list.length === 1 ? drives.list[0].name : i18n("Removable drives"))
             active: root.menuOwner === stick
             onVisibleChanged: if (visible) hello.restart()
-            onClicked: root.show(stick, drives.list.reduce((all, d) => [
-                ...(all.length > 0 ? [...all, { separator: true }] : []),
-                { text: d.name, hint: i18nc("drive size in gigabytes", "%1 GB", (d.size / 1e9).toFixed(d.size < 1e10 ? 1 : 0)), enabled: false },
-                { text: i18n("Open"), glyph: "folder", act: () => drives.open(d) },
-                { text: i18n("Eject"), glyph: "eject", act: () => drives.eject(d) }
-            ], []))
+            onClicked: list()
+            Keys.onReturnPressed: list()
+            function list() {
+                root.show(stick, drives.list.reduce((all, d) => [
+                    ...(all.length > 0 ? [...all, { separator: true }] : []),
+                    { text: d.name, hint: i18nc("drive size in gigabytes", "%1 GB", (d.size / 1e9).toFixed(d.size < 1e10 ? 1 : 0)), enabled: false },
+                    { text: i18n("Open"), glyph: "folder", act: () => drives.open(d) },
+                    { text: i18n("Eject"), glyph: "eject", act: () => drives.eject(d) }
+                ], []));
+            }
             SequentialAnimation { // hops once when a drive is plugged in
                 id: hello
                 running: false
@@ -248,7 +258,15 @@ PlasmoidItem {
             onClicked: event => event.button === Qt.RightButton
                 ? root.show(keys, Array.from(layouts.layoutsList).map((l, n) => ({ text: l.longName, mark: "radio", on: n === layouts.layout, act: () => layouts.layout = n })))
                 : layouts.switchToNextLayout()
-            onWheel: wheel => wheel.angleDelta.y > 0 ? layouts.switchToPreviousLayout() : layouts.switchToNextLayout()
+            Keys.onReturnPressed: layouts.switchToNextLayout()
+            property int turned: 0
+            onWheel: wheel => { // a touchpad sends many small steps
+                turned += wheel.angleDelta.y;
+                if (Math.abs(turned) >= 120) {
+                    turned > 0 ? layouts.switchToPreviousLayout() : layouts.switchToNextLayout();
+                    turned = 0;
+                }
+            }
             PC.Label {
                 anchors.centerIn: parent
                 text: (keys.now?.displayName || keys.now?.shortName || "").toUpperCase()

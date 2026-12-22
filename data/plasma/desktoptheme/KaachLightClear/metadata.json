@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Id": "KaachLightClear",
+        "Name": "Kaach Light Clear",
+        "Description": "Liquid glass panels and popups",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0",
+        "Category": ""
+    },
+    "X-Plasma-API": "5.0"
+}

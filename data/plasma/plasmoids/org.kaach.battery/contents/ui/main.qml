@@ -89,7 +89,7 @@ PlasmoidItem {
             spacing: 2
             PC.Label {
                 text: i18nc("battery level", "%1%", level.device.charge)
-                color: level.device.charge <= 20 && !level.device.charging ? "#ff9d96" : Kirigami.Theme.textColor
+                color: level.device.charge <= 20 && !level.device.charging ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                 font.pixelSize: level.size
                 font.weight: Font.Bold
                 font.features: { "tnum": 1 }
@@ -99,7 +99,7 @@ PlasmoidItem {
                 visible: level.device.charging
                 size: level.size * 0.85
                 name: "bolt"
-                color: "#7df0b4"
+                color: Kirigami.Theme.positiveTextColor
             }
         }
 

@@ -32,16 +32,26 @@ ColumnLayout {
     // Plasma's script runner is the only way to add a widget from here. No backslash and no single quote
     // may appear in the script: it travels through a shell and gdbus.
     readonly property string helpers: 'const desks = desktops().filter(d => d.screen >= 0); const mine = d => d.widgets().filter(w => w.type.startsWith("org.kaach."));'
+        + 'let kept = {};'
     readonly property string report: 'print(JSON.stringify({ screens: Array.from({ length: screenCount }, (_, i) => { const g = screenGeometry(i); return { x: g.x, y: g.y, w: g.width, h: g.height }; }),'
-        + ' widgets: desks.reduce((all, d) => all.concat(mine(d).map(w => [w.type.slice(10), d.screen])), []) }));'
+        + ' widgets: desks.reduce((all, d) => all.concat(mine(d).map(w => [w.type.slice(10), d.screen])), []),'
+        + ' kept: encodeURIComponent(JSON.stringify(kept)).split(String.fromCharCode(39)).join("%27") }));'
     function arrange(wanted, screen) {
         shown = wanted;
         home = screen;
         const sizes = kinds.filter(k => wanted.includes(k.kind)).map(k => [k.kind, k.tall]);
         plasma('const wanted = ' + JSON.stringify(sizes) + '; const target = ' + screen + '; const bar = ' + (screen === Plasmoid.containment.screen ? Plasmoid.containment.availableScreenRect.y : 0) + ';'
+            + 'kept = JSON.parse(decodeURIComponent("' + encodeURIComponent(Shared.widgetMemory).replace(/'/g, "%27") + '"));'
+            // Plasma deletes the settings with the widget, so they are carried over to the next one of its kind.
+            + 'const leaves = (d, w) => d.screen !== target || !wanted.some(k => w.type === "org.kaach." + k[0]);'
+            + 'desks.forEach(d => mine(d).filter(w => leaves(d, w)).forEach(w => {'
+            + '  w.currentConfigGroup = ["General"]; const all = {}; w.configKeys.forEach(k => { all[k] = w.readConfig(k); });'
+            + '  if (w.type === "org.kaach.notes" && !all.noteId) all.noteId = String(w.id);'
+            + '  kept[w.type] = all;'
+            + '}));'
             + 'desks.forEach(d => {'
             // twice: the first removal only offers an undo and keeps the widget for a minute
-            + '  for (let n = 0; n < 2; ++n) mine(d).filter(w => d.screen !== target || !wanted.some(k => w.type === "org.kaach." + k[0])).forEach(w => w.remove());'
+            + '  for (let n = 0; n < 2; ++n) mine(d).filter(w => leaves(d, w)).forEach(w => w.remove());'
             + '  if (d.screen !== target) return;'
             // first free place in columns from the right, around everything that is already there
             + '  const snap = v => Math.floor(v / 16) * 16; const s = screenGeometry(target); const w = snap(gridUnit * 18);'
@@ -52,7 +62,9 @@ ColumnLayout {
             + '    const h = snap(gridUnit * k[1]); let spot = [16, 16];'
             + '    search: for (let x = snap(s.width - w - 16); x >= 0; x -= w + 16) for (let y = 16; y + h <= low; y += 16)'
             + '      if (!taken.some(g => x < g.x + g.width + 16 && g.x < x + w + 16 && y < g.y + g.height + 16 && g.y < y + h + 16)) { spot = [x, y]; break search; }'
-            + '    d.addWidget("org.kaach." + k[0], spot[0], spot[1], w, h); taken.push({ x: spot[0], y: spot[1], width: w, height: h });'
+            + '    const n = d.addWidget("org.kaach." + k[0], spot[0], spot[1], w, h); const old = kept["org.kaach." + k[0]];'
+            + '    if (n && old) { n.currentConfigGroup = ["General"]; Object.keys(old).forEach(key => n.writeConfig(key, old[key])); n.reloadConfig(); }'
+            + '    taken.push({ x: spot[0], y: spot[1], width: w, height: h });'
             + '  });'
             + '});');
     }
@@ -69,9 +81,10 @@ ColumnLayout {
         onNewData: (source, data) => {
             disconnectSource(source);
             const text = data.stdout.slice(data.stdout.indexOf("{"), data.stdout.lastIndexOf("}") + 1);
-            // right after a change Plasma still lists what it is about to delete
-            if (text && !source.includes("const wanted")) {
-                const state = JSON.parse(text);
+            const state = text ? JSON.parse(text) : null;
+            if (state && source.includes("const wanted")) { // right after a change Plasma still lists what it is about to delete
+                Shared.widgetMemory = decodeURIComponent(state.kept);
+            } else if (state) {
                 page.screens = state.screens;
                 page.shown = page.kinds.map(k => k.kind).filter(k => state.widgets.some(w => w[0] === k));
                 page.home = state.widgets[0]?.[1] ?? page.home;
@@ -130,6 +143,7 @@ ColumnLayout {
                             text: monitor.text
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
+                            color: "white"
                             style: Text.Raised
                             styleColor: Qt.rgba(0, 0, 0, 0.5)
                         }

@@ -14,6 +14,19 @@ ColumnLayout {
     spacing: 16
 
     Group {
+        Line {
+            title: i18n("Look")
+            hint: page.now.mode === "auto" ? i18n("Light by day, dark by night") : ""
+            Choice {
+                Layout.preferredWidth: 300
+                labels: [i18n("Dark"), i18n("Light"), i18n("Auto")]
+                values: ["dark", "light", "auto"]
+                value: page.now.mode
+                onPicked: v => page.look.set({ mode: v })
+            }
+        }
+    }
+    Group {
         title: i18n("Glass")
         RowLayout {
             Layout.margins: 6
@@ -125,7 +138,7 @@ ColumnLayout {
                         radius: width / 2
                         color: "transparent"
                         border.width: 3
-                        border.color: "white"
+                        border.color: Kirigami.Theme.textColor
                     }
                 }
             }

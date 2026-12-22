@@ -7,7 +7,7 @@ Kirigami.ShadowedImage {
     id: cover
     fillMode: Image.PreserveAspectCrop
     sourceSize: Qt.size(192, 192)
-    color: Qt.rgba(1, 1, 1, 0.10)
+    color: Shared.ink(Kirigami.Theme.textColor, 0.10)
 
     Kirigami.Icon {
         anchors.centerIn: parent

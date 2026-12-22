@@ -18,6 +18,8 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     Accessible.role: Accessible.Button
     Accessible.name: label
+    Accessible.onPressAction: Keys.returnPressed(null)
+    Keys.onSpacePressed: event => Keys.returnPressed(event)
     onPressed: event => bead.splash(event.x - bead.x, event.y - bead.y)
 
     Drop {

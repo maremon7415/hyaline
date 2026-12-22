@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.components as PC
 import org.kde.plasma.core as PlasmaCore
@@ -18,8 +19,10 @@ PlasmoidItem {
         readonly property string mono: Qt.fontFamilies().includes("JetBrains Mono") ? "JetBrains Mono" : "monospace"
         readonly property int weeks: 26
         readonly property real pitch: Math.min(width / weeks, (height - 30) / 7)
+        property string day // also counts when midnight passes and no commit was made
         // One entry a day, Monday first, ending with this week.
         readonly property var days: {
+            card.day;
             const count = {};
             history.lines.forEach(l => count[l[1]] = Number(l[2]));
             const today = new Date();
@@ -54,8 +57,9 @@ PlasmoidItem {
         Shell {
             id: history
             mode: "commits"
-            every: 600000
+            every: 1800000
             wanted: root.visible
+            onNewData: card.day = new Date().toDateString()
         }
 
         PC.Label {
@@ -83,9 +87,9 @@ PlasmoidItem {
                 width: card.pitch - 3
                 height: width
                 radius: width * 0.3
-                color: modelData.commits === 0 ? Qt.rgba(1, 1, 1, 0.10) : Qt.hsla(0.41 + 0.17 * (1 - heat), 0.85, 0.42 + 0.26 * heat, 0.45 + 0.55 * heat)
+                color: modelData.commits === 0 ? Shared.ink(Kirigami.Theme.textColor, 0.10) : Qt.hsla(0.41 + 0.17 * (1 - heat), 0.85, 0.42 + 0.26 * heat, 0.45 + 0.55 * heat)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, area.pointedIndex === index ? 0.9 : 0.12 + 0.2 * heat)
+                border.color: Shared.ink(Kirigami.Theme.textColor, area.pointedIndex === index ? 0.9 : 0.12 + 0.2 * heat)
             }
         }
         MouseArea {

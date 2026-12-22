@@ -8,7 +8,7 @@ ShaderEffect {
     id: drop
 
     property real radius: height / 2
-    property color tint: Qt.rgba(1, 1, 1, 0.10)
+    property color tint: Shared.ink(Kirigami.Theme.textColor, 0.10)
     property real strength: 1
     property real wave: 1
     readonly property vector2d size: Qt.vector2d(width, height)

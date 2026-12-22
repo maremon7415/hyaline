@@ -56,7 +56,7 @@ PlasmaCore.AppletPopup {
                     font.pixelSize: 13
                     background: Drop {
                         radius: 11
-                        tint: Qt.rgba(0, 0, 0, 0.22)
+                        tint: Shared.well(Kirigami.Theme.textColor, 0.22)
                         Glyph { x: 11; anchors.verticalCenter: parent.verticalCenter; size: 15; name: "search"; opacity: 0.7 }
                     }
                     Keys.onDownPressed: list.currentIndex = Math.min(list.count - 1, list.currentIndex + 1)
@@ -120,7 +120,7 @@ PlasmaCore.AppletPopup {
                         id: card
                         anchors.fill: parent
                         radius: 12
-                        tint: Qt.rgba(1, 1, 1, row.containsMouse || row.ListView.isCurrentItem ? 0.16 : 0.07)
+                        tint: Shared.ink(Kirigami.Theme.textColor, row.containsMouse || row.ListView.isCurrentItem ? 0.16 : 0.07)
                         strength: row.containsMouse || row.ListView.isCurrentItem ? 1 : 0.5
                     }
                     Image {
@@ -143,7 +143,7 @@ PlasmaCore.AppletPopup {
                         radius: 5
                         color: row.tone ?? "transparent"
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.35)
+                        border.color: Shared.ink(Kirigami.Theme.textColor, 0.35)
                     }
                     PC.Label {
                         id: text

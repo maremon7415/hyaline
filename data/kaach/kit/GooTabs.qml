@@ -19,9 +19,9 @@ Rectangle {
 
     implicitHeight: 34
     radius: height / 2
-    color: Qt.rgba(0, 0, 0, 0.26)
+    color: Shared.well(Kirigami.Theme.textColor, 0.26)
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.07)
+    border.color: Shared.ink(Kirigami.Theme.textColor, 0.07)
     Accessible.role: Accessible.PageTabList
 
     ShaderEffect {
@@ -33,7 +33,7 @@ Rectangle {
         readonly property real trail: (Math.max(0, Math.min(tabs.labels.length - 1, tail)) + 0.5) * tabs.cell
         readonly property real half_: tabs.cell / 2 - 2
         readonly property vector2d size: Qt.vector2d(width, height)
-        property color tint: Qt.rgba(1, 1, 1, 0.17)
+        property color tint: Qt.rgba(1, 1, 1, Kirigami.Theme.textColor.hslLightness > 0.5 ? 0.17 : 0.85)
         anchors.fill: parent
         anchors.margins: 3
         anchors.leftMargin: 0

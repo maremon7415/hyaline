@@ -25,7 +25,7 @@ Item {
             return "";
         }
     }
-    function refresh() {
+    function refresh(then) {
         call("/org/freedesktop/UDisks2", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", [], "()", values => {
             const all = plain(values[0]);
             const found = [];
@@ -47,27 +47,35 @@ Item {
                 });
             }
             list = found;
+            then?.();
         });
     }
     function open(d) {
         if (d.mounted) {
             Qt.openUrlExternally("file://" + encodeURI(d.mounted));
         } else {
-            call(d.path, root + ".Filesystem", "Mount", [{}], "(a{sv})", values => Qt.openUrlExternally("file://" + encodeURI(plain(values[0]))), say);
+            call(d.path, root + ".Filesystem", "Mount", [{}], "(a{sv})", values => {
+                refresh(); // UDisks does not announce a mount as a new drive
+                Qt.openUrlExternally("file://" + encodeURI(plain(values[0])));
+            }, say);
         }
     }
-    // Every partition of the drive has to go before the drive may.
     function eject(d) {
         trouble = "";
+        refresh(() => leave(d)); // it may have been mounted elsewhere meanwhile
+    }
+    // Every partition of the drive has to go before the drive may.
+    function leave(d) {
         const mounted = list.filter(o => o.drive === d.drive && o.mounted);
-        const leave = () => d.canPowerOff ? call(d.drive, root + ".Drive", "PowerOff", [{}], "(a{sv})", null, say)
+        const off = () => d.canPowerOff ? call(d.drive, root + ".Drive", "PowerOff", [{}], "(a{sv})", null, say)
             : d.canEject ? call(d.drive, root + ".Drive", "Eject", [{}], "(a{sv})", null, say) : undefined;
         const next = () => {
             const o = mounted.shift();
             if (o) {
                 call(o.path, root + ".Filesystem", "Unmount", [{}], "(a{sv})", next, say);
             } else {
-                leave();
+                refresh();
+                off();
             }
         };
         next();
@@ -87,7 +95,7 @@ Item {
         service: drives.root
         path: "/org/freedesktop/UDisks2"
         iface: "org.freedesktop.DBus.ObjectManager"
-        function dbusInterfacesAdded(path, interfaces) { soon.restart(); }
+        function dbusInterfacesAdded(path, interfaces) { drives.trouble = ""; soon.restart(); }
         function dbusInterfacesRemoved(path, interfaces) { soon.restart(); }
     }
 }

@@ -99,7 +99,8 @@ Item {
         delegate: QtObject {
             required property var model
             required property int index
-            readonly property string noteId: model.notificationId ?? ""
+            // Plasma numbers jobs and notifications apart, each from 1
+            readonly property string noteId: (model.type === Notifications.Notifications.JobType ? "job " : "") + (model.notificationId ?? "")
         }
         onObjectAdded: Qt.callLater(page.arrange)
         onObjectRemoved: Qt.callLater(page.arrange)
@@ -358,7 +359,7 @@ Item {
             property bool wide: false // a click shows the whole text when there is nothing to open
 
             function throwAway() {
-                page.closeAll(parent.note ? [parent.note] : []);
+                page.closeAll(parent.note && !running ? [parent.note] : []); // Plasma keeps a running job
             }
             function open() {
                 if (model?.hasDefaultAction && !model?.expired) {
@@ -387,7 +388,7 @@ Item {
                 width: parent.width
                 height: parent.height
                 radius: 14
-                color: Qt.rgba(1, 1, 1, note.near ? 0.11 : 0.06)
+                color: Shared.ink(Kirigami.Theme.textColor, note.near ? 0.11 : 0.06)
                 opacity: 1 - Math.min(0.6, Math.abs(x) / 300)
                 Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                 HoverHandler { id: hover }
@@ -398,6 +399,7 @@ Item {
                 }
                 DragHandler {
                     id: swipe
+                    enabled: !note.running
                     yAxis.enabled: false
                     onActiveChanged: {
                         if (!active) {
@@ -470,7 +472,7 @@ Item {
                         Layout.topMargin: 5
                         implicitHeight: 5
                         radius: 2.5
-                        color: Qt.rgba(1, 1, 1, 0.14)
+                        color: Shared.ink(Kirigami.Theme.textColor, 0.14)
                         Rectangle {
                             width: Math.max(height, parent.width * (note.model?.percentage ?? 0) / 100)
                             height: parent.height
@@ -494,7 +496,7 @@ Item {
                                 implicitHeight: 26
                                 implicitWidth: Math.min(150, actionText.implicitWidth + 24)
                                 text: modelData.label
-                                tint: Qt.rgba(1, 1, 1, 0.13)
+                                tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
                                 onClicked: {
                                     page.history.invokeAction(page.history.index(note.parent.note.index, 0), modelData.name, Notifications.Notifications.Close);
                                     page.island.expanded = false;
@@ -515,6 +517,7 @@ Item {
                 }
                 GlyphButton {
                     id: shut
+                    visible: !note.running
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: 5

@@ -15,8 +15,8 @@ DropButton {
 
     implicitWidth: size
     implicitHeight: size
-    tint: on ? onTint : Qt.rgba(1, 1, 1, plain ? 0 : 0.10)
-    hoverTint: on ? Qt.lighter(onTint, 1.12) : Qt.rgba(1, 1, 1, plain ? 0.10 : 0.20)
+    tint: on ? onTint : Shared.ink(Kirigami.Theme.textColor, plain ? 0 : 0.10)
+    hoverTint: on ? Qt.lighter(onTint, 1.12) : Shared.ink(Kirigami.Theme.textColor, plain ? 0.10 : 0.20)
     strength: plain && !hovered && !down ? 0 : 1
 
     Accessible.name: text

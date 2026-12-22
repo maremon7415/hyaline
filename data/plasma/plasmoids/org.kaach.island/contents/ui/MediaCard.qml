@@ -74,7 +74,7 @@ Card {
             implicitHeight: 4
             radius: 2
             visible: (card.player?.length ?? 0) > 0
-            color: Qt.rgba(1, 1, 1, 0.14)
+            color: Shared.ink(Kirigami.Theme.textColor, 0.14)
             Rectangle {
                 width: parent.width * card.progress
                 height: 4

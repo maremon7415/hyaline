@@ -44,7 +44,7 @@ PC.AbstractButton {
 
     background: Rectangle {
         radius: 14
-        color: Qt.rgba(1, 1, 1, mini.on ? 0.13 : mini.hovered ? 0.08 : 0)
+        color: Shared.ink(Kirigami.Theme.textColor, mini.on ? 0.13 : mini.hovered ? 0.08 : 0)
         border.width: mini.on || mini.visualFocus ? 2 : 0
         border.color: mini.visualFocus ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
@@ -90,7 +90,7 @@ PC.AbstractButton {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    color: Qt.rgba(0.086, 0.094, 0.122, mini.tint)
+                    color: Qt.alpha(Kirigami.Theme.backgroundColor, mini.tint)
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -112,7 +112,7 @@ PC.AbstractButton {
                             width: (pane.width - 20) * modelData
                             height: 4
                             radius: 2
-                            color: "white"
+                            color: Kirigami.Theme.textColor
                             opacity: 0.55
                         }
                     }

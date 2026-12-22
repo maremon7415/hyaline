@@ -19,7 +19,7 @@ Item {
         anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12 }
         visible: line.y > 0
         height: 1
-        color: "white"
+        color: Kirigami.Theme.textColor
         opacity: 0.08
     }
     ColumnLayout {

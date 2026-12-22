@@ -298,7 +298,9 @@ void KaachDecoration::relayout()
     setResizeOnlyBorders(maximized ? QMarginsF() : QMarginsF(8, 4, 8, 8));
     setTitleBar(QRectF(0, 0, w->width(), title));
     setBorderRadius(BorderRadius(radius));
-    setBorderOutline(maximized ? BorderOutline() : BorderOutline(pixelSize(scale), QColor(255, 255, 255, 38), BorderRadius(radius)));
+    // A lit edge around a dark window, a thin shadow line around a light one.
+    const QColor edge = w->color(ColorGroup::Active, ColorRole::TitleBar).lightnessF() < 0.5 ? QColor(255, 255, 255, 38) : QColor(0, 0, 0, 46);
+    setBorderOutline(maximized ? BorderOutline() : BorderOutline(pixelSize(scale), edge, BorderRadius(radius)));
     setBlurRegion(QRegion(topRounded(titleBar(), radius).toFillPolygon().toPolygon()));
 
     for (auto *group : {m_left, m_right}) {
@@ -325,7 +327,7 @@ void KaachDecoration::paint(QPainter *painter, const QRectF &repaintArea)
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setPen(Qt::NoPen);
     QColor tint = w->color(group, ColorRole::TitleBar);
-    tint.setAlphaF(m_look.opacity);
+    tint.setAlphaF(tint.lightnessF() < 0.5 ? m_look.opacity : std::min(0.96, m_look.opacity + 0.10)); // as look.sh does for the light Kvantum theme
     painter->setBrush(tint);
     painter->drawPath(topRounded(bar, w->isMaximized() ? 0 : borderRadius().topLeft()));
 

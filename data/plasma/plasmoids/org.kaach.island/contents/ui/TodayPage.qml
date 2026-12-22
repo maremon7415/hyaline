@@ -135,7 +135,7 @@ Item {
                             anchors.fill: parent
                             radius: 12
                             tint: "transparent"
-                            hoverTint: Qt.rgba(1, 1, 1, 0.08)
+                            hoverTint: Shared.ink(Kirigami.Theme.textColor, 0.08)
                             strength: task.near || down ? 0.7 : 0
                             Accessible.name: task.label
                             Accessible.role: Accessible.CheckBox
@@ -154,7 +154,7 @@ Item {
                                 y: 8
                                 width: 20
                                 height: 20
-                                tint: task.done ? Kirigami.Theme.positiveTextColor : Qt.rgba(1, 1, 1, 0.14)
+                                tint: task.done ? Kirigami.Theme.positiveTextColor : Shared.ink(Kirigami.Theme.textColor, 0.14)
                                 Glyph {
                                     anchors.centerIn: parent
                                     size: 12
@@ -221,9 +221,9 @@ Item {
                         onAccepted: submit()
                         background: Rectangle {
                             radius: height / 2
-                            color: Qt.rgba(0, 0, 0, 0.28)
+                            color: Shared.well(Kirigami.Theme.textColor, 0.28)
                             border.width: entry.activeFocus ? 2 : 1
-                            border.color: entry.activeFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.08)
+                            border.color: entry.activeFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.08)
                         }
                     }
                     GlyphButton {

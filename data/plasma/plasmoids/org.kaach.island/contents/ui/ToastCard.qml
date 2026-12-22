@@ -104,6 +104,11 @@ PlasmaCore.Window {
     width: owner.cardWidth
     height: Math.ceil((texts.implicitHeight + topPadding + bottomPadding) / 4) * 4 // whole pixels at 125 %
     visible: shown
+    onVisibleChanged: {
+        if (!visible && shown) { // closed with its monitor
+            Qt.callLater(() => card.visible = Qt.binding(() => card.shown));
+        }
+    }
 
     readonly property int place: owner.placeOf(card)
     readonly property int left: owner.cardLeft
@@ -157,7 +162,7 @@ PlasmaCore.Window {
             anchors.rightMargin: -card.rightPadding - 2
             anchors.topMargin: -card.topPadding - 2
             anchors.bottomMargin: -card.bottomPadding - 2
-            tint: Qt.rgba(0.02, 0.03, 0.06, 0.52) // text stays readable over a white window
+            tint: Shared.pane(Kirigami.Theme.textColor, 0.52) // text stays readable over a white window
             HoverHandler {
                 id: hover
                 onHoveredChanged: if (hovered) card.model.read = true
@@ -240,7 +245,7 @@ PlasmaCore.Window {
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 radius: 12
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: Shared.ink(Kirigami.Theme.textColor, 0.08)
             }
             RowLayout {
                 visible: card.running
@@ -251,7 +256,7 @@ PlasmaCore.Window {
                     Layout.fillWidth: true
                     implicitHeight: 6
                     radius: 3
-                    color: Qt.rgba(1, 1, 1, 0.14)
+                    color: Shared.ink(Kirigami.Theme.textColor, 0.14)
                     Rectangle {
                         width: Math.max(height, parent.width * (card.model.percentage ?? 0) / 100)
                         height: parent.height
@@ -296,7 +301,7 @@ PlasmaCore.Window {
                         Layout.fillWidth: true
                         implicitHeight: 30
                         text: modelData.label
-                        tint: Qt.rgba(1, 1, 1, 0.13)
+                        tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
                         contentItem: PC.Label {
                             text: action.text
                             textFormat: Text.PlainText
@@ -340,9 +345,9 @@ PlasmaCore.Window {
                     Keys.onEscapePressed: card.replying = false
                     background: Rectangle {
                         radius: height / 2
-                        color: Qt.rgba(0, 0, 0, 0.28)
+                        color: Shared.well(Kirigami.Theme.textColor, 0.28)
                         border.width: answer.activeFocus ? 2 : 1
-                        border.color: answer.activeFocus ? Kirigami.Theme.focusColor : Qt.rgba(1, 1, 1, 0.08)
+                        border.color: answer.activeFocus ? Kirigami.Theme.focusColor : Shared.ink(Kirigami.Theme.textColor, 0.08)
                     }
                 }
                 GlyphButton {

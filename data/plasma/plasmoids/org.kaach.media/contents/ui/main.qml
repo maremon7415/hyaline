@@ -62,13 +62,14 @@ PlasmoidItem {
         Layout.preferredHeight: 160
 
         Shade { applet: root }
+        Covered { id: covered }
 
         // Players only report position when asked.
         Timer {
             interval: 1000
             repeat: true
             triggeredOnStart: true
-            running: root.visible && root.playing && !card.small
+            running: root.visible && root.playing && !card.small && !covered.yes
             onTriggered: root.player.updatePosition()
         }
         Kirigami.ImageColors {
@@ -84,7 +85,7 @@ PlasmoidItem {
             title: i18n("Nothing playing")
             hint: i18n("Music and videos show up here.")
             action: Plasmoid.configuration.player ? i18n("Open %1", Plasmoid.configuration.playerName) : ""
-            onActed: shell.connectSource("kstart --application " + Plasmoid.configuration.player)
+            onActed: shell.connectSource("kstart --application " + Plasmoid.configuration.player + " >/dev/null 2>&1")
         }
 
         Item {
@@ -100,7 +101,7 @@ PlasmoidItem {
                 radius: Math.min(22, card.cover * 0.17)
                 source: root.art
                 sourceSize: Qt.size(480, 480)
-                color: Qt.rgba(0.03, 0.04, 0.07, 0.34)
+                color: Shared.pane(Kirigami.Theme.textColor, 0.34)
                 shadow.size: 14
                 shadow.yOffset: 3
                 shadow.color: Qt.alpha(card.deep, 0.55)
@@ -177,19 +178,28 @@ PlasmoidItem {
                         width: parent.width
                         to: Math.max(1, card.length)
                         stepSize: 5e6
-                        value: root.player?.position ?? 0
+                        property bool held: false // the clock of the player must not pull the handle away
+                        Binding on value {
+                            when: !seek.held
+                            value: root.player?.position ?? 0
+                            restoreMode: Binding.RestoreNone
+                        }
                         endless: card.length <= 0
                         tint: card.glow
-                        rippling: root.visible && root.playing
+                        rippling: root.visible && root.playing && !covered.yes
                         Accessible.name: i18n("Position")
                         // Dragging only shows the time; the player jumps once, on release.
                         function jump() {
                             root.player.position = value;
-                            value = Qt.binding(() => root.player?.position ?? 0);
                         }
                         enabled: !endless && (root.player?.canSeek ?? false)
                         onMoved: if (!pressed) jump()
-                        onPressedChanged: if (!pressed) jump()
+                        onPressedChanged: {
+                            if (!pressed) {
+                                jump();
+                            }
+                            held = pressed;
+                        }
                     }
                     component Time: PC.Label {
                         y: 18
@@ -207,7 +217,7 @@ PlasmoidItem {
                     GlyphButton {
                         size: 38
                         glyphSize: 20
-                        tint: Qt.rgba(1, 1, 1, 0.13)
+                        tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
                         glyph: "previous"
                         text: i18n("Previous track")
                         enabled: root.player?.canGoPrevious ?? false
@@ -226,7 +236,7 @@ PlasmoidItem {
                     GlyphButton {
                         size: 38
                         glyphSize: 20
-                        tint: Qt.rgba(1, 1, 1, 0.13)
+                        tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
                         glyph: "next"
                         text: i18n("Next track")
                         enabled: root.player?.canGoNext ?? false
