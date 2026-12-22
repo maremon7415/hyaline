@@ -28,6 +28,15 @@ PlasmoidItem {
         shell.connectSource(command);
     }
 
+    // Plasma recolours itself for a new wallpaper, but the app window theme has to be made again for it.
+    readonly property color accent: Kirigami.Theme.highlightColor
+    onAccentChanged: follow.restart()
+    Timer {
+        id: follow
+        interval: 3000
+        onTriggered: root.run("bash '" + decodeURIComponent(Qt.resolvedUrl("../../../../../hyaline/look.sh").toString().replace("file://", "")).replace(/'/g, "'\\''") + "' follow")
+    }
+
     preferredRepresentation: compactRepresentation
     toolTipMainText: ""
     toolTipSubText: ""

@@ -77,5 +77,17 @@ ColumnLayout {
         }
         SwitchLine { title: i18n("Trash"); on: Shared.dockTrash; onFlipped: on => Shared.dockTrash = on }
         SwitchLine { title: i18n("Names above icons"); on: Shared.dockNames; onFlipped: on => Shared.dockNames = on }
+        SwitchLine {
+            title: i18n("Unread notifications")
+            hint: i18n("A number on the icon, until you open the app")
+            on: Shared.dockBadges
+            onFlipped: on => Shared.dockBadges = on
+        }
+        SwitchLine {
+            title: i18n("Window previews")
+            hint: i18n("Live pictures when the pointer rests on an open app")
+            on: Shared.dockPreviews
+            onFlipped: on => Shared.dockPreviews = on
+        }
     }
 }

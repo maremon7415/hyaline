@@ -12,6 +12,7 @@ Item {
     property bool running: false
     property bool starting: false
     property bool attention: false
+    property int badge: 0 // unread notifications
 
     readonly property var dock: row.dock
     readonly property bool held: dock.dragSlot === slot
@@ -97,6 +98,27 @@ Item {
         transformOrigin: Item.Bottom
         scale: icon.row.wave.s[icon.slot] * icon.dock.iconSize / width
         opacity: icon.dock.pressedSlot === icon.slot && !icon.held ? 0.6 : 1
+
+        Rectangle { // in the icon, so it swells and hops with it
+            x: parent.width - width * 0.82
+            y: -height * 0.12
+            visible: icon.badge > 0
+            width: Math.max(height, number.implicitWidth + height * 0.5)
+            height: Math.round(parent.width * 0.38)
+            radius: height / 2
+            color: "#e5342b"
+            border.width: Math.max(1, height * 0.05)
+            border.color: Qt.rgba(1, 1, 1, 0.35)
+            Text {
+                id: number
+                anchors.centerIn: parent
+                text: icon.badge > 99 ? "99+" : icon.badge
+                color: "white"
+                font.family: Kirigami.Theme.defaultFont.family
+                font.pixelSize: Math.max(7, parent.height * 0.66)
+                font.weight: Font.Bold
+            }
+        }
     }
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter

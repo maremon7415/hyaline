@@ -3,7 +3,8 @@
 # The part of "Customize Hyaline" that lives in KDE's own settings, so System Settings shows the same values.
 # look.sh read                 one "key<TAB>value" line per setting
 # look.sh set KEY VALUE...     write and apply at once
-# look.sh apps                 rebuild the app window theme from the current glass look and accent
+# look.sh sync                 rebuild what is made from the current look and accent
+# look.sh follow               the same for app windows, if the accent comes from the wallpaper
 here=$(dirname "$(readlink -f "$0")")
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 
@@ -38,6 +39,7 @@ remember() {
 
 read_all() {
     get accent kdeglobals General AccentColor 79,157,255
+    get wallpaper kdeglobals General accentColorFromWallpaper false
     printf 'mode\t%s\n' "$(mode)"
     printf 'look\t%s\n' "$(glass)"
     get blur kwinrc Effect-blurplus BlurStrength 6
@@ -106,6 +108,7 @@ set_all() {
             fi
             theme=1
             ;;
+        wallpaper) kwriteconfig6 --notify --file kdeglobals --group General --key accentColorFromWallpaper "$2" ;; # Plasma picks the colour
         mode)
             if [ "$2" = auto ]; then
                 kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel true
@@ -158,4 +161,5 @@ case $1 in
 read) read_all ;;
 set) shift; set_all "$@" ;;
 sync) remember "$(glass)"; apps ;;
+follow) [ "$(kreadconfig6 --file kdeglobals --group General --key accentColorFromWallpaper)" != true ] || apps ;;
 esac

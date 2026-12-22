@@ -17,6 +17,8 @@ PlasmoidItem {
     id: dock
 
     readonly property alias tasks: tasks
+    readonly property alias badges: badges
+    readonly property alias stage: stage
     readonly property var roles: TaskManager.AbstractTasksModel
     readonly property bool animated: Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
 
@@ -55,13 +57,25 @@ PlasmoidItem {
     property bool launcherOpen: false
     property bool launcherWasOpen: false // the press on the dock has already closed it
 
+    // Pictures of an app's windows: after a short rest on its icon, until the pointer has left both.
+    readonly property bool previewing: (previews.item?.slot ?? -1) >= 0
+    readonly property int lookedAt: Shared.dockPreviews && engaged && mouse.containsMouse && !dragging && pressedSlot < 0
+        && hotSlot < geo.apps && hotSlot !== spent && resting.iconAt(hotSlot)?.running ? hotSlot : -1
+    property int spent: -1 // clicked, so no pictures until the pointer has moved on
+    onHotSlotChanged: if (hotSlot !== spent) spent = -1
+    onLookedAtChanged: lookAgain()
+    function lookAgain() {
+        peek.interval = !previewing ? 450 : lookedAt >= 0 ? 120 : 260;
+        peek.restart();
+    }
+
     // The stage is a window of its own, mapped only while something moves.
     property int lifts: 0
     readonly property bool wanted: engaged || present && (strength !== 0 || lifts > 0)
     property bool raised: false
     // A panel does not say when it is hidden, so tell from what makes it hide: icons must not jump over an empty edge.
     readonly property int hiding: panel?.visibilityMode ?? 0 // 1: always, 2: from windows
-    readonly property bool shown: engaged || launcherOpen || Shared.dockWanted || tasks.anyTaskDemandsAttention || !(hiding === 1 || hiding === 2 && touching.count > 0)
+    readonly property bool shown: engaged || launcherOpen || previewing || Shared.dockWanted || tasks.anyTaskDemandsAttention || !(hiding === 1 || hiding === 2 && touching.count > 0)
     property bool present: true
     readonly property var panel: Window.window
     property bool live: false // the stage has a frame on screen, the panel can stop drawing its icons
@@ -146,6 +160,7 @@ PlasmoidItem {
             return; // this press has just closed it
         }
         menuSlot = slot;
+        previews.item?.hide();
         menu = (slot > geo.apps ? trashMenu : appMenu).createObject(dock, { dock: dock, slot: slot });
         menu.openAt(resting.iconAt(slot));
     }
@@ -197,7 +212,7 @@ PlasmoidItem {
     toolTipSubText: ""
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     // Never AcceptingInputStatus: Plasma then gives the first icon keyboard focus, which can close the launcher and leaves the wave standing.
-    Plasmoid.status: tasks.anyTaskDemandsAttention || Shared.dockWanted || launcherOpen ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
+    Plasmoid.status: tasks.anyTaskDemandsAttention || Shared.dockWanted || launcherOpen || previewing ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
     activationTogglesExpanded: false // the Meta key opens the launcher below
     Layout.preferredWidth: home.width + 2 * geo.spill
     Layout.minimumWidth: Layout.preferredWidth
@@ -237,6 +252,32 @@ PlasmoidItem {
             dock: sheet.owner
             visualParent: sheet.owner
         }
+    }
+
+    Loader {
+        id: previews
+        readonly property var owner: dock
+        active: false
+        sourceComponent: Preview {
+            dock: previews.owner
+            onHoveredChanged: previews.owner.lookAgain()
+        }
+    }
+    Timer {
+        id: peek
+        onTriggered: {
+            if (dock.lookedAt >= 0) {
+                previews.active = true; // built on first use, then kept
+                dock.place();
+                previews.item.show(dock.lookedAt);
+            } else if (previews.item && !previews.item.hovered) {
+                previews.item.hide();
+            }
+        }
+    }
+    Badges {
+        id: badges
+        active: plain(tasks.activeTask.valid ? tasks.data(tasks.activeTask, dock.roles.AppId) : "")
     }
 
     Connections {
@@ -368,6 +409,8 @@ PlasmoidItem {
             dock.pointer = event.x - resting.x;
             grabbed = Wave.nearest(dock.geo, dock.home, dock.source); // hotSlot is -1 under an open menu
             grabX = event.x;
+            dock.spent = grabbed;
+            previews.item?.hide();
             if (event.button === Qt.RightButton) {
                 if (grabbed === dock.geo.apps || grabbed > dock.geo.apps + 1) {
                     event.accepted = false; // the line and the launcher: the panel's own menu
@@ -463,7 +506,7 @@ PlasmoidItem {
             height: resting.height
         }
         Bubble {
-            readonly property int slot: !Shared.dockNames || dock.hotSlot === dock.geo.apps || dock.dragging ? -1 : dock.hotSlot
+            readonly property int slot: !Shared.dockNames || dock.previewing || dock.hotSlot === dock.geo.apps || dock.dragging ? -1 : dock.hotSlot
             text: slot >= 0 ? dock.labelOf(slot) : text
             opacity: slot >= 0 ? Math.min(1, dock.strength) : 0
             x: Math.max(4, Math.min(parent.width - width - 4, moving.x + (dock.wave.c[slot] ?? 0) - width / 2))

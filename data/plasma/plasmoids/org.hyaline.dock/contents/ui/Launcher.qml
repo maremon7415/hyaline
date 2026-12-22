@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import QtCore
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.kicker as Kicker
+import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.plasmoid
 import "../../../../../hyaline/kit"
 
-// All apps on one sheet of glass above the dock: search, categories, grid.
+// All apps on one sheet of glass above the dock: search, categories, grid. The search also finds files and system actions.
 PlasmaCore.AppletPopup {
     id: launcher
 
@@ -19,7 +22,24 @@ PlasmaCore.AppletPopup {
     property int category: 0 // 0 is all apps
     property var rows: ({ all: -1, recent: -1, categories: [] })
     readonly property var recentModel: rows.recent >= 0 ? root.modelForRow(rows.recent) : null
-    readonly property bool searching: field.text.trim().length > 0
+    readonly property string query: field.text.trim()
+    readonly property bool searching: query.length > 0
+    property var files: [] // { name, hint, path, icon }
+    readonly property var actions: query.length < 2 ? [] : [
+        { name: i18n("Shut Down"), words: "shutdown power off turn off", icon: "system-shutdown", can: session.canShutdown, act: () => session.requestShutdown() },
+        { name: i18n("Restart"), words: "reboot", icon: "system-reboot", can: session.canReboot, act: () => session.requestReboot() },
+        { name: i18n("Sleep"), words: "suspend", icon: "system-suspend", can: session.canSuspend, act: () => session.suspend() },
+        { name: i18n("Lock Screen"), words: "lockscreen", icon: "system-lock-screen", can: session.canLock, act: () => session.lock() },
+        { name: i18n("Log Out"), words: "logout sign out", icon: "system-log-out", can: session.canLogout, act: () => session.requestLogout() }
+    ].filter(a => {
+        const known = (a.name + " " + a.words).toLowerCase().split(" ");
+        return a.can && query.toLowerCase().split(/\s+/).every(w => known.some(k => k.startsWith(w)));
+    })
+    readonly property var extras: actions.concat(files) // the list under the apps
+    // a whole name typed out means the action, not the first app that has the word somewhere
+    readonly property bool direct: actions.length > 0 && actions[0].name.toLowerCase().replace(/\s/g, "") === query.toLowerCase().replace(/\s/g, "")
+    property int extraRow: -1 // the one chosen with the arrow keys
+    property string asked: "" // the running file search
     property bool pending: false // Return came before the results
     readonly property var shownModel: searching ? found.count > 0 ? found.modelForRow(0) : null
         : category > 0 ? root.modelForRow(rows.categories[category - 1].row) : rows.all >= 0 ? root.modelForRow(rows.all) : null
@@ -27,6 +47,7 @@ PlasmaCore.AppletPopup {
     function open() {
         field.text = "";
         pending = false;
+        extraRow = -1;
         category = 0;
         dock.launcherOpen = true;
         visible = true;
@@ -40,6 +61,39 @@ PlasmaCore.AppletPopup {
             model.trigger(row, "", null);
             visible = false;
         }
+    }
+    function openExtra(extra) {
+        visible = false;
+        if (extra.act) {
+            extra.act();
+        } else {
+            Qt.openUrlExternally("file://" + extra.path.split("/").map(encodeURIComponent).join("/"));
+        }
+    }
+    function launchFirst() { // once every search that may bring something better has answered
+        if (direct) {
+            openExtra(actions[0]);
+        } else if (found.querying || !(shownModel?.count > 0) && (asked !== "" || pause.running)) {
+            pending = true;
+        } else {
+            pending = false;
+            if (shownModel?.count > 0) {
+                launch(shownModel, Math.max(0, grid.currentIndex));
+            } else if (extras.length > 0) {
+                openExtra(extras[0]);
+            }
+        }
+    }
+    function toExtra(row) {
+        extraRow = Math.min(row, extras.length - 1);
+        if (extraRow < 0) {
+            grid.currentIndex = Math.max(0, grid.count - 1);
+            (grid.count > 0 ? grid : field).forceActiveFocus();
+            return;
+        }
+        extraKeys.forceActiveFocus();
+        const top = grid.footerItem.y + grid.footerItem.titleHeight + extraRow * grid.footerItem.rowHeight;
+        grid.contentY = Math.max(grid.originY, Math.min(Math.max(grid.contentY, top + grid.footerItem.rowHeight - grid.height), top));
     }
     function menuFor(item, model, row) {
         entryMenu.createObject(launcher, { dock: dock, visualParent: item, source: model, row: row, app: item.favoriteId, actions: item.actionList }).openRelative();
@@ -93,14 +147,49 @@ PlasmaCore.AppletPopup {
         appletInterface: launcher.dock
         mergeResults: true
         runners: ["krunner_services", "krunner_systemsettings", "calculator", "unitconverter"]
-        query: field.text.trim()
-        onQueryingChanged: {
-            if (!querying && launcher.pending) {
-                launcher.pending = false;
-                launcher.launch(launcher.shownModel, 0);
+        query: launcher.query
+        onQueryingChanged: if (!querying && launcher.pending) launcher.launchFirst()
+    }
+    onQueryChanged: {
+        const words = query.toLowerCase().split(/\s+/);
+        files = query.length > 1 ? files.filter(f => words.every(w => f.name.toLowerCase().includes(w))) : []; // the rest comes in a moment
+        extraRow = -1;
+        pause.restart();
+    }
+    Timer {
+        id: pause
+        interval: 200
+        onTriggered: {
+            launcher.asked = "";
+            if (launcher.query.length > 1) {
+                const quote = text => "'" + text.replace(/'/g, "'\\''") + "'";
+                const script = decodeURIComponent(Qt.resolvedUrl("../../../../../hyaline/find.sh").toString().replace("file://", ""));
+                launcher.asked = "bash " + quote(script) + " " + quote(launcher.query);
+                finder.connectSource(launcher.asked);
             }
         }
     }
+    P5Support.DataSource {
+        id: finder
+        engine: "executable"
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            if (source !== launcher.asked) {
+                return; // typed on meanwhile
+            }
+            launcher.asked = "";
+            const home = decodeURIComponent(StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", ""));
+            launcher.files = data.stdout.split("\n").filter(Boolean).map(line => {
+                const [icon, path] = line.split("\t");
+                const cut = path.lastIndexOf("/");
+                return { icon: icon, path: path, name: path.slice(cut + 1), hint: path.slice(0, cut).replace(home, "~") };
+            });
+            if (launcher.pending) {
+                launcher.launchFirst();
+            }
+        }
+    }
+    Sessions.SessionManagement { id: session }
     Component {
         id: entryMenu
         LauncherMenu {}
@@ -197,7 +286,7 @@ PlasmaCore.AppletPopup {
                 rightPadding: 16
                 focus: true
                 font.pixelSize: 15
-                placeholderText: i18n("Search apps")
+                placeholderText: i18n("Search apps, files and actions")
                 Accessible.name: placeholderText
                 maximumLength: 120
                 background: Rectangle {
@@ -210,14 +299,12 @@ PlasmaCore.AppletPopup {
                     grid.currentIndex = 0;
                     launcher.pending = false;
                 }
-                onAccepted: {
-                    if (launcher.searching && (found.querying || !(launcher.shownModel?.count > 0))) {
-                        launcher.pending = true;
-                    } else {
-                        launcher.launch(launcher.shownModel, Math.max(0, grid.currentIndex));
-                    }
-                }
+                onAccepted: launcher.launchFirst()
                 Keys.onDownPressed: {
+                    if (grid.count === 0 && launcher.extras.length > 0) {
+                        launcher.toExtra(0);
+                        return;
+                    }
                     grid.currentIndex = Math.max(0, grid.currentIndex);
                     grid.forceActiveFocus();
                 }
@@ -294,9 +381,10 @@ PlasmaCore.AppletPopup {
                     keyNavigationEnabled: true
                     PC.ScrollBar.vertical: PC.ScrollBar {}
                     header: launcher.searching || launcher.category > 0 || !(launcher.recentModel?.count > 0) ? null : recentRow
+                    footer: launcher.searching && launcher.extras.length > 0 ? extraList : null
                     delegate: AppCell {
                         source: launcher.shownModel
-                        current: GridView.isCurrentItem && (grid.activeFocus || launcher.searching)
+                        current: GridView.isCurrentItem && (grid.activeFocus || launcher.searching && !launcher.direct && launcher.extraRow < 0)
                     }
                     Keys.onReturnPressed: launcher.launch(launcher.shownModel, currentIndex)
                     Keys.onEnterPressed: launcher.launch(launcher.shownModel, currentIndex)
@@ -306,6 +394,66 @@ PlasmaCore.AppletPopup {
                             field.forceActiveFocus();
                         } else {
                             event.accepted = false;
+                        }
+                    }
+                    Keys.onDownPressed: event => {
+                        if (launcher.searching && launcher.extras.length > 0 && currentIndex + launcher.columns >= count) {
+                            launcher.toExtra(0);
+                        } else {
+                            event.accepted = false;
+                        }
+                    }
+                }
+                Item {
+                    id: extraKeys
+                    Keys.onDownPressed: launcher.toExtra(launcher.extraRow + 1)
+                    Keys.onUpPressed: launcher.toExtra(launcher.extraRow - 1)
+                    Keys.onReturnPressed: launcher.openExtra(launcher.extras[launcher.extraRow])
+                    Keys.onEnterPressed: launcher.openExtra(launcher.extras[launcher.extraRow])
+                }
+                Component {
+                    id: extraList
+                    Column {
+                        id: list
+                        readonly property int titleHeight: title.height
+                        readonly property int rowHeight: 46
+                        width: grid.width
+                        PC.Label { id: title; x: 10; topPadding: 6; bottomPadding: 4; text: launcher.actions.length === 0 ? i18n("Files") : launcher.files.length === 0 ? i18n("Actions") : i18n("Actions and files"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: 0.7 }
+                        Repeater {
+                            model: launcher.extras
+                            MouseArea {
+                                id: row
+                                required property var modelData
+                                required property int index
+                                width: list.width - 16
+                                height: list.rowHeight
+                                hoverEnabled: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.hint ? i18nc("file name, folder", "%1 in %2", modelData.name, modelData.hint) : modelData.name
+                                Accessible.onPressAction: launcher.openExtra(modelData)
+                                onClicked: launcher.openExtra(modelData)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    radius: 12
+                                    color: Kirigami.Theme.textColor
+                                    opacity: row.containsMouse || launcher.extraRow === row.index || launcher.direct && launcher.extraRow < 0 && row.index === 0 ? 0.13 : 0
+                                    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+                                }
+                                Kirigami.Icon {
+                                    x: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 30
+                                    height: 30
+                                    source: row.modelData.icon
+                                    fallback: "unknown"
+                                }
+                                Column {
+                                    anchors { left: parent.left; leftMargin: 52; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                    PC.Label { width: parent.width; text: row.modelData.name; textFormat: Text.PlainText; elide: Text.ElideMiddle; font.pixelSize: 13 }
+                                    PC.Label { width: parent.width; visible: text.length > 0; text: row.modelData.hint ?? ""; textFormat: Text.PlainText; elide: Text.ElideMiddle; font.pixelSize: 11; opacity: 0.6 }
+                                }
+                            }
                         }
                     }
                 }
@@ -328,8 +476,8 @@ PlasmaCore.AppletPopup {
                 }
                 PC.Label {
                     anchors.centerIn: parent
-                    visible: launcher.searching && !found.querying && grid.count === 0
-                    text: i18n("No app matches “%1”", field.text.trim())
+                    visible: launcher.searching && !found.querying && grid.count === 0 && launcher.extras.length === 0 && launcher.asked === "" && !pause.running
+                    text: i18n("Nothing matches “%1”", launcher.query)
                     textFormat: Text.PlainText
                     opacity: 0.7
                 }

@@ -22,7 +22,7 @@ Item {
         activeFocusOnTab: !strip.stage
         Accessible.ignored: strip.stage
         Accessible.role: Accessible.Button
-        Accessible.name: label
+        Accessible.name: badge > 0 ? i18ncp("app name, unread notifications", "%2, %1 new notification", "%2, %1 new notifications", badge, label) : label
         Accessible.focusable: true
         Accessible.onPressAction: dock.activate(slot, 0)
         onActiveFocusChanged: dock.focusSlot = activeFocus ? slot : dock.focusSlot === slot ? -1 : dock.focusSlot
@@ -69,6 +69,7 @@ Item {
             running: model.IsWindow || model.IsGroupParent
             starting: model.IsStartup
             attention: model.IsDemandingAttention
+            badge: strip.dock.badges.of(model.AppId)
         }
     }
     Rectangle {

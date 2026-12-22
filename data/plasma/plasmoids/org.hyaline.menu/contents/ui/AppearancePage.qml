@@ -67,6 +67,12 @@ ColumnLayout {
 
     Group {
         title: i18n("Accent colour")
+        SwitchLine {
+            title: i18n("From the wallpaper")
+            hint: i18n("Changes with the picture on your main screen")
+            on: page.now.wallpaper === true
+            onFlipped: on => page.look.set({ wallpaper: on })
+        }
         Line {
             title: i18n("Colour")
             Repeater {
@@ -79,8 +85,8 @@ ColumnLayout {
                     required property var modelData
                     text: modelData.name
                     fill: modelData.fill
-                    on: page.now.accent === modelData.fill
-                    onClicked: page.look.set({ accent: modelData.fill })
+                    on: !page.now.wallpaper && page.now.accent === modelData.fill
+                    onClicked: page.look.set({ wallpaper: false, accent: modelData.fill })
                 }
             }
         }
@@ -102,7 +108,7 @@ ColumnLayout {
                 Timer {
                     id: rest
                     interval: 350
-                    onTriggered: page.look.set({ accent: hue.colour.toString() })
+                    onTriggered: page.look.set({ wallpaper: false, accent: hue.colour.toString() })
                 }
                 Binding on value {
                     when: !hue.pressed && !rest.running

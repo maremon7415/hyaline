@@ -8,7 +8,7 @@ P5Support.DataSource {
     id: look
 
     readonly property var defaults: ({
-        mode: "dark", accent: "#4f9dff", look: "Hyaline", blur: 6, refraction: 14, saturation: 1.12,
+        mode: "dark", wallpaper: false, accent: "#4f9dff", look: "Hyaline", blur: 6, refraction: 14, saturation: 1.12,
         left: "", right: "IAX", radius: 18, opening: "spring", speed: 1, pointer: 24
     })
     property var now: defaults
@@ -34,7 +34,7 @@ P5Support.DataSource {
                 const rgb = value.split(",");
                 next.accent = (rgb.length >= 3 ? Qt.rgba(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, 1) : Qt.color(value || defaults.accent)).toString();
             } else {
-                next[key] = typeof defaults[key] === "number" ? Number(value) : value;
+                next[key] = typeof defaults[key] === "number" ? Number(value) : typeof defaults[key] === "boolean" ? value === "true" : value;
             }
         });
         now = Object.assign(next, waiting);

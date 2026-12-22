@@ -14,6 +14,8 @@ Item {
     property alias dockApps: look.dockApps
     property alias dockTrash: look.dockTrash
     property alias dockNames: look.dockNames
+    property alias dockBadges: look.dockBadges
+    property alias dockPreviews: look.dockPreviews
     property alias barMode: look.barMode
     property alias barWidth: look.barWidth
     property alias pillDate: look.pillDate
@@ -31,7 +33,7 @@ Item {
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
     function resetLook() {
-        Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
+        Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, dockBadges: true, dockPreviews: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
             clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true });
     }
 
@@ -251,6 +253,8 @@ Item {
         property bool dockApps: true
         property bool dockTrash: true
         property bool dockNames: true
+        property bool dockBadges: true // unread notifications as a number
+        property bool dockPreviews: true // live pictures of the windows under the pointer
         property string barMode: "auto" // attached to the edge: "auto" under a maximized window, "touch" while one touches it, "attached" always, "float" never
         property int barWidth: 40 // of the floating bar, percent of the screen
         property bool pillDate: true
