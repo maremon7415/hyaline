@@ -44,7 +44,7 @@ Row {
             height: 12
             spacing: 2
             Timer {
-                interval: 140
+                interval: 200
                 repeat: true
                 running: level.visible && Kirigami.Units.longDuration > 1
                 onTriggered: level.beat++

@@ -11,6 +11,7 @@ T.Slider {
 
     property color tint: Kirigami.Theme.highlightColor
     property bool rippling: false
+    property bool near: false // the pointer is on the widget
     property bool endless: false // a stream without a length: only the water
     readonly property real wavelength: 26
     property real swell: rippling ? 2.6 : 0
@@ -22,12 +23,20 @@ T.Slider {
     transform: Jelly { body: bar; down: bar.pressed; amount: 0.5 }
     Behavior on swell { NumberAnimation { duration: Kirigami.Units.longDuration * 2; easing.type: Easing.OutCubic } }
 
-    // One pixel a step: a slow drift that costs eight frames a second instead of sixty.
+    onRipplingChanged: drifting = 80
+    onToChanged: drifting = 80 // the next song
+
+    // One pixel a step: a slow drift that costs eight frames a second instead of sixty. Each of them still redraws
+    // the whole desktop, so after ten seconds the wave rests until the pointer comes back.
+    property int drifting: 0
     Timer {
         interval: 125
         repeat: true
-        running: bar.rippling && Shared.lively
-        onTriggered: bar.drift = (bar.drift + 1) % bar.wavelength
+        running: bar.rippling && Shared.lively && (bar.near || bar.hovered || bar.drifting > 0)
+        onTriggered: {
+            bar.drift = (bar.drift + 1) % bar.wavelength;
+            bar.drifting = Math.max(0, bar.drifting - 1);
+        }
     }
 
     background: Item {

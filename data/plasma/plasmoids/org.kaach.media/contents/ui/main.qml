@@ -63,6 +63,7 @@ PlasmoidItem {
 
         Shade { applet: root }
         Covered { id: covered }
+        HoverHandler { id: pointer }
 
         // Players only report position when asked.
         Timer {
@@ -185,6 +186,7 @@ PlasmoidItem {
                             restoreMode: Binding.RestoreNone
                         }
                         endless: card.length <= 0
+                        near: pointer.hovered
                         tint: card.glow
                         rippling: root.visible && root.playing && !covered.yes
                         Accessible.name: i18n("Position")

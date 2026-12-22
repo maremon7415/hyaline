@@ -22,7 +22,7 @@ PlasmoidItem {
         readonly property var boxes: facts.lines.filter(l => l[0] === "box").slice(0, 4)
         readonly property color good: Kirigami.Theme.positiveTextColor
         readonly property color busy: Kirigami.Theme.neutralTextColor
-        readonly property color cool: Kirigami.Theme.activeTextColor
+        readonly property color cool: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.linkColor, Kirigami.Theme.textColor, 0.3) // readable straight on the wallpaper
 
         function ago(seconds) {
             const minutes = Math.max(0, (now / 1000 - seconds) / 60);
