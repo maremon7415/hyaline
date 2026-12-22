@@ -79,6 +79,7 @@ if [ -f "$DATA/kaach/manifest" ] && [ ! -e "$HYALINE" ]; then
     rm -rf "$CONFIG/Kvantum/Kaach"
     rm -f "$CONFIG/plasma-workspace/env/kaach.sh"
     [ ! -L ~/.icons/Kaach-cursors ] || rm ~/.icons/Kaach-cursors
+    sed -i 's#^\./kaach/#./hyaline/#' "$DATA/kaach/manifest" # so the files it no longer has are removed below
     mv "$DATA/kaach" "$HYALINE" # last: from here on this is an update of Hyaline
 fi
 
