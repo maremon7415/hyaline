@@ -6,6 +6,8 @@
 
 A liquid-glass desktop for KDE Plasma 6.8 and newer on Wayland, with a macOS-like layout: a top bar, a control island in its centre, a floating dock, traffic-light titlebars and glass widgets. "Hyaline" (HI-uh-lin) means "like glass", from the Greek word for glass.
 
+![Hyaline in motion: dock, notifications, control island, window previews, app launcher, light look](docs/demo.webp)
+
 ![Desktop with widgets](docs/desktop.webp)
 ![The light look](docs/desktop-light.webp)
 ![App windows](docs/windows.webp)
@@ -41,8 +43,8 @@ Then log out and back in. To go back: `./uninstall.sh`.
   - *System*: processor, memory, storage, network and battery.
 - **Notifications**: they fall out of the clock as a drop of water, become a glass card, and flow back when their time is up. Buttons, quick replies, pictures and file copy progress work inside the card. The clock also shows a running copy, the focus timer or the song that plays.
 - **Tray**: one-colour app icons that show their real colour under the pointer, a drawer for the ones you hide, clipboard history with search, USB drives with an eject button, and a dot while an app uses the camera or microphone.
-- **Dock**: icons swell under the pointer and bounce when an app starts. Drag to reorder, right-click for windows and app actions, drop files on the trash. It moves out of the way of windows.
-- **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. Right-click an app to keep it in the dock.
+- **Dock**: icons swell under the pointer and bounce when an app starts. A number shows unread notifications, and resting on an open app shows live pictures of its windows. Drag to reorder, right-click for windows and app actions, drop files on the trash. It moves out of the way of windows.
+- **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. The search also finds files in your home folder, settings, sums and unit conversions, and actions such as *Restart* or *Lock Screen*. Right-click an app to keep it in the dock.
 - **Titlebars**: translucent, with rounded corners and close, minimize and maximize dots.
 - **App windows and menus**: Dolphin and other Qt apps become glass inside too, through a Kvantum theme, and so do right-click menus. GTK 3, GTK 4 and libadwaita apps get matching colours, buttons and titlebar dots. Konsole gets a matching profile unless you already chose one.
 - **Window switcher**: Alt+Tab shows a strip of glass with large app icons.
@@ -64,7 +66,7 @@ Open the system menu at the left of the bar and choose *Customize Hyaline*. Ever
 
 | Page | What you can change |
 | --- | --- |
-| Appearance | dark, light or automatic, clear, balanced or tinted glass, blur, edge bending, accent colour |
+| Appearance | dark, light or automatic, clear, balanced or tinted glass, blur, edge bending, accent colour, also taken from your wallpaper |
 | Dock | icon size, magnification, when it hides, what it shows |
 | Top bar | shape and width, date, seconds, 12 or 24 hours, notifications |
 | Windows | buttons left or right, corners, pointer size |
@@ -207,6 +209,7 @@ If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize H
 - The lock screen, the logout screen and the volume popup keep Plasma's layout. Only their colours, icons and wallpaper change.
 - System Settings and Discover stay solid inside, because their pages paint an opaque background.
 - Desktop widgets have a glass look but no live blur behind them.
+- The numbers on dock icons count unread notifications. A count that an app keeps only for itself is not shown.
 - The power profile tile is hidden on computers that offer no profiles.
 - X11 sessions are not supported.
 - Konsole stays dark in the light look, because a terminal profile cannot follow the colour scheme.
