@@ -73,7 +73,7 @@ ColumnLayout {
                     font.pixelSize: 12
                     font.weight: cell.isToday ? Font.Bold : Font.Normal
                     font.features: { "tnum": 1 }
-                    color: cell.isToday ? "white" : Kirigami.Theme.textColor
+                    color: cell.isToday ? Shared.over(Kirigami.Theme.highlightColor) : Kirigami.Theme.textColor
                     opacity: cell.day.getMonth() === month.first.getMonth() ? 1 : 0.28
                 }
             }

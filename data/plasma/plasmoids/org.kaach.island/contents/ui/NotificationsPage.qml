@@ -477,7 +477,7 @@ Item {
                             width: Math.max(height, parent.width * (note.model?.percentage ?? 0) / 100)
                             height: parent.height
                             radius: parent.radius
-                            color: Kirigami.Theme.highlightColor
+                            color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
                         }
                     }
                     Row {

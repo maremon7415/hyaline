@@ -57,7 +57,7 @@ Row {
                     width: 2
                     height: 3 + 9 * Math.abs(Math.sin(level.beat * (0.55 + index * 0.17) + index * 1.9))
                     radius: 1
-                    color: Kirigami.Theme.highlightColor
+                    color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
                 }
             }
         }
@@ -69,7 +69,7 @@ Row {
         spacing: 7
         Ring {
             value: face.island.jobPercent / 100
-            color: Kirigami.Theme.highlightColor
+            color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
         }
         PC.Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -120,12 +120,12 @@ Row {
         width: Math.max(height, count.implicitWidth + 8)
         height: 16
         radius: 8
-        color: Kirigami.Theme.highlightColor
+        color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
         PC.Label {
             id: count
             anchors.centerIn: parent
             text: face.unread > 99 ? "99+" : face.unread
-            color: "white"
+            color: Shared.over(Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor))
             font.pixelSize: 10
             font.weight: Font.Bold
             font.features: { "tnum": 1 }

@@ -177,7 +177,7 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: track.radius
-                                color: core.number > 85 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
+                                color: core.number > 85 ? Kirigami.Theme.neutralTextColor : Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
                                 transform: Scale {
                                     origin.y: track.height
                                     yScale: Math.max(0.04, Math.min(1, core.number / 100))
@@ -203,7 +203,7 @@ Item {
                     anchors.margins: 12
                     spacing: 8
                     Heading { text: i18n("Network") }
-                    Flow { id: downFlow; Layout.fillWidth: true; Layout.fillHeight: true; glyph: "down"; name: i18n("Download"); tint: Kirigami.Theme.highlightColor; meter: down }
+                    Flow { id: downFlow; Layout.fillWidth: true; Layout.fillHeight: true; glyph: "down"; name: i18n("Download"); tint: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor); meter: down }
                     Flow { id: upFlow; Layout.fillWidth: true; Layout.fillHeight: true; glyph: "up"; name: i18n("Upload"); tint: page.violet; meter: up }
                 }
             }

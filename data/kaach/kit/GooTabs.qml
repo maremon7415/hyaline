@@ -83,7 +83,7 @@ Rectangle {
                         id: badgeText
                         anchors.centerIn: parent
                         text: parent.count > 99 ? "99+" : parent.count
-                        color: "white"
+                        color: Shared.over(Kirigami.Theme.highlightColor)
                         font.pixelSize: 10
                         font.weight: Font.Bold
                     }

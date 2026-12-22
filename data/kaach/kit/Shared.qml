@@ -46,6 +46,21 @@ Item {
         return text.hslLightness > 0.5 ? Qt.rgba(0.03, 0.04, 0.07, depth) : Qt.rgba(1, 1, 1, Math.min(0.92, depth * 1.55));
     }
 
+    // ---- the accent colour can be any colour, and KDE makes it paler in a light scheme ----
+    function luminance(c) {
+        return 0.2126 * Math.pow(c.r, 2.2) + 0.7152 * Math.pow(c.g, 2.2) + 0.0722 * Math.pow(c.b, 2.2);
+    }
+    function over(fill) { // text on it: whichever reads better
+        return luminance(fill) > 0.19 ? "#12141b" : "#ffffff";
+    }
+    function mark(accent, text) { // a small mark or symbol in it: dark enough to see on light glass
+        if (text.hslLightness > 0.5 || luminance(accent) < 0.18) {
+            return accent;
+        }
+        const full = accent.hsvSaturation < 0.15 ? accent : Qt.hsva(accent.hsvHue, Math.max(accent.hsvSaturation, 0.85), 1, 1);
+        return Qt.darker(full, Math.max(1, Math.pow(luminance(full) / 0.18, 1 / 2.2)));
+    }
+
     // The time as the user wants to read it.
     function time(date, seconds) {
         const plain = clockFormat === "24" ? "HH:mm" : clockFormat === "12" ? "h:mm AP" : Qt.locale().timeFormat(Locale.ShortFormat);

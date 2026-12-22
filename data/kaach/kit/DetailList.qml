@@ -75,7 +75,7 @@ ColumnLayout {
                     implicitHeight: 17
                     source: "kaach-" + item.info.glyph + "-symbolic"
                     isMask: true
-                    color: item.info.on ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    color: item.info.on ? Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor) : Kirigami.Theme.textColor
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

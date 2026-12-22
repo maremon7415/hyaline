@@ -261,7 +261,7 @@ PlasmaCore.Window {
                         width: Math.max(height, parent.width * (card.model.percentage ?? 0) / 100)
                         height: parent.height
                         radius: 3
-                        color: Kirigami.Theme.highlightColor
+                        color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
                     }
                 }
                 GlyphButton {

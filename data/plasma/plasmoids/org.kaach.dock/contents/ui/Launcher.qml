@@ -266,7 +266,7 @@ PlasmaCore.AppletPopup {
                         verticalAlignment: Text.AlignVCenter
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
-                        color: parent.chosen ? "white" : Kirigami.Theme.textColor
+                        color: parent.chosen ? Shared.over(Kirigami.Theme.highlightColor) : Kirigami.Theme.textColor
                     }
                 }
                 WheelHandler { // a wheel only turns one way, the row runs the other

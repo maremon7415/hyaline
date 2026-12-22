@@ -97,7 +97,7 @@ PlasmoidItem {
         readonly property bool wide: width >= 280 && width > height * 1.45 // the date beside the month
         readonly property bool tiny: !wide && (width < 210 || height < 210) // the date alone
         readonly property date shown: root.picked ?? root.today
-        readonly property color accent: Qt.lighter(Kirigami.Theme.highlightColor, 1.35)
+        readonly property color accent: Kirigami.Theme.textColor.hslLightness > 0.5 ? Qt.lighter(Kirigami.Theme.highlightColor, 1.35) : Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
 
         Layout.minimumWidth: 128
         Layout.minimumHeight: 112
@@ -319,7 +319,7 @@ PlasmoidItem {
                                 font.pixelSize: Math.max(10, Math.min(16, Math.round(grid.line * 0.5)))
                                 font.weight: day.isToday ? Font.Bold : day.isCurrent ? Font.Medium : Font.Normal
                                 font.features: { "tnum": 1 }
-                                color: day.isToday ? "white" : Kirigami.Theme.textColor
+                                color: day.isToday ? Shared.over(Kirigami.Theme.highlightColor) : Kirigami.Theme.textColor
                                 opacity: day.isCurrent ? 1 : 0.42
                             }
                             Rectangle { // something is on that day
@@ -329,7 +329,7 @@ PlasmoidItem {
                                 height: 4
                                 radius: 2
                                 visible: day.eventCount > 0 && day.isCurrent
-                                color: day.isToday ? "white" : card.accent
+                                color: day.isToday ? Shared.over(Kirigami.Theme.highlightColor) : card.accent
                             }
                         }
                     }

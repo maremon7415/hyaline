@@ -32,7 +32,7 @@ DropButton {
             width: button.glyphSize
             height: button.glyphSize
             name: button.glyph
-            color: button.on ? "white" : Kirigami.Theme.textColor
+            color: button.on ? Shared.over(button.onTint) : Kirigami.Theme.textColor
         }
     }
 }

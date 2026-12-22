@@ -207,7 +207,7 @@ PlasmaCore.AppletPopup {
                     width: list.width
                     height: row?.height ?? 0
                     radius: 12
-                    tint: menu.shown[list.hot]?.danger ? Qt.alpha(Kirigami.Theme.negativeTextColor, 0.75) : Qt.alpha(Kirigami.Theme.highlightColor, 0.78)
+                    tint: menu.shown[list.hot]?.danger ? Qt.alpha(Kirigami.Theme.negativeTextColor, list.deep - 0.03) : Qt.alpha(Kirigami.Theme.highlightColor, list.deep)
                     Behavior on y {
                         enabled: glow.visible && Shared.lively
                         NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
@@ -219,6 +219,7 @@ PlasmaCore.AppletPopup {
 
                     property int hot: -1
                     property real natural: 0
+                    readonly property real deep: Kirigami.Theme.textColor.hslLightness > 0.5 ? 0.78 : 0.94 // white glass pales what lies on it
                     function measure() { // a Column only knows the widths it gave out itself
                         natural = [...Array(rows.count).keys()].reduce((most, i) => Math.max(most, rows.itemAt(i)?.implicitWidth ?? 0), 0);
                     }
@@ -288,7 +289,7 @@ PlasmaCore.AppletPopup {
                                 textFormat: Text.PlainText
                                 elide: Text.ElideMiddle
                                 font.pixelSize: row.note ? 12 : 13
-                                color: row.lit ? "white" : row.modelData.danger ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                                color: row.lit ? Shared.over(row.modelData.danger ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor) : row.modelData.danger ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                                 opacity: row.note ? 0.64 : 1
                             }
                             PC.Label {

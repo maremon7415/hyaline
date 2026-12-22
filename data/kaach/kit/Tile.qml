@@ -12,8 +12,7 @@ DropButton {
     property bool on: false
     property color onTint: Kirigami.Theme.highlightColor
     readonly property bool tall: height > 88
-    readonly property color ink: !on ? Kirigami.Theme.textColor // whichever reads better on the tint
-        : 0.2126 * Math.pow(onTint.r, 2.2) + 0.7152 * Math.pow(onTint.g, 2.2) + 0.0722 * Math.pow(onTint.b, 2.2) > 0.19 ? "#12141b" : "#ffffff"
+    readonly property color ink: on ? Shared.over(onTint) : Kirigami.Theme.textColor
 
     Layout.fillWidth: true
     Layout.fillHeight: true
