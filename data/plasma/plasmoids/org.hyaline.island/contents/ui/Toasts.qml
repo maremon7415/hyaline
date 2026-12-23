@@ -4,7 +4,6 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.notificationmanager as Notifications
-import org.kde.taskmanager as TaskManager
 import "../../../../../hyaline/kit"
 
 // Notifications leave the pill as a drop, which lands as a glass card and is drawn back in when its time is up.
@@ -17,6 +16,7 @@ Item {
     required property var island
 
     readonly property alias notes: notes
+    readonly property alias opener: opener
     readonly property var settings: island.notificationSettings
     readonly property bool animated: Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     readonly property real pace: Kirigami.Units.longDuration / 200 / island.dropSpeed / (waiting ? 1.7 : 1)
@@ -52,22 +52,6 @@ Item {
         const at = host.mapToGlobal(0, 0);
         origin = Qt.point(at.x - host.Screen.virtualX, at.y - host.Screen.virtualY);
     }
-    function raise(entry) {
-        const model = tasks.item;
-        let best = -1;
-        let latest = -1;
-        for (let i = 0; entry && i < model.count; ++i) {
-            const used = Number(model.data(model.index(i, 0), TaskManager.AbstractTasksModel.LastActivated) ?? 0);
-            if (model.data(model.index(i, 0), TaskManager.AbstractTasksModel.AppId).replace(/[.]desktop$/, "") === entry && used > latest) {
-                best = i;
-                latest = used;
-            }
-        }
-        if (best >= 0) {
-            model.requestActivate(model.index(best, 0));
-        }
-    }
-
     function next() {
         if (flight.running || !waiting) {
             return;
@@ -167,12 +151,10 @@ Item {
             toasts.removed(card);
         }
     }
-    Loader {
-        id: tasks
+    Opener {
+        id: opener
+        island: toasts.island
         active: toasts.stack.length > 0
-        sourceComponent: TaskManager.TasksModel {
-            groupMode: TaskManager.TasksModel.GroupDisabled
-        }
     }
     Connections {
         target: toasts.island

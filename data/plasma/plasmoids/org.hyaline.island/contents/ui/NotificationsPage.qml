@@ -92,6 +92,12 @@ Item {
     }
     onUnfoldedChanged: arrange()
 
+    Opener {
+        id: opener
+        island: page.island
+        active: page.active
+    }
+
     ListModel { id: rows }
     Instantiator {
         id: letters
@@ -356,21 +362,16 @@ Item {
             readonly property bool running: job && model?.jobState !== Notifications.Notifications.JobStateStopped
             readonly property bool near: hover.hovered || shut.visualFocus
             readonly property bool away: face.x !== 0
-            property bool wide: false // a click shows the whole text when there is nothing to open
+            property bool wide: false // shows the whole text
 
             function throwAway() {
                 page.closeAll(parent.note && !running ? [parent.note] : []); // Plasma keeps a running job
             }
             function open() {
-                if (model?.hasDefaultAction && !model?.expired) {
-                    page.history.invokeDefaultAction(page.history.index(parent.note.index, 0), Notifications.Notifications.Close);
-                    page.island.expanded = false;
-                } else {
-                    wide = !wide;
-                }
+                opener.open(page.history, page.history.index(parent.note.index, 0), model, throwAway, () => wide = !wide);
             }
 
-            implicitHeight: texts.implicitHeight + 18
+            implicitHeight: Math.max(50, texts.implicitHeight + 18)
             Accessible.role: Accessible.ListItem
             Accessible.name: [model?.applicationName, model?.summary, body].filter(Boolean).join(", ")
 
@@ -431,20 +432,21 @@ Item {
                 ColumnLayout {
                     id: texts
                     x: 50
-                    y: 9
+                    anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 60
                     spacing: 1
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
                         PC.Label {
+                            id: title
                             Layout.fillWidth: true
                             text: note.model?.summary ?? ""
                             textFormat: Text.PlainText
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             wrapMode: Text.Wrap
-                            maximumLineCount: note.wide ? 6 : 1
+                            maximumLineCount: note.wide ? 6 : note.body ? 1 : 2
                             elide: Text.ElideRight
                         }
                         PC.Label {
@@ -456,7 +458,9 @@ Item {
                         }
                     }
                     PC.Label {
+                        id: message
                         Layout.fillWidth: true
+                        Layout.rightMargin: 12 // beside the arrow
                         visible: text.length > 0
                         text: note.body
                         textFormat: Text.PlainText
@@ -488,7 +492,7 @@ Item {
                             id: actions
                             model: {
                                 const labels = note.model?.actionLabels ?? [];
-                                return note.model?.expired ? [] : Array.from(note.model?.actionNames ?? [], (name, i) => ({ name: name, label: labels[i] || name }));
+                                return Array.from(note.model?.actionNames ?? [], (name, i) => ({ name: name, label: labels[i] || name }));
                             }
                             DropButton {
                                 id: action
@@ -497,10 +501,7 @@ Item {
                                 implicitWidth: Math.min(150, actionText.implicitWidth + 24)
                                 text: modelData.label
                                 tint: Shared.ink(Kirigami.Theme.textColor, 0.13)
-                                onClicked: {
-                                    page.history.invokeAction(page.history.index(note.parent.note.index, 0), modelData.name, Notifications.Notifications.Close);
-                                    page.island.expanded = false;
-                                }
+                                onClicked: opener.act(page.history, page.history.index(note.parent.note.index, 0), note.model, modelData.name)
                                 contentItem: PC.Label {
                                     id: actionText
                                     text: action.text
@@ -514,6 +515,20 @@ Item {
                             }
                         }
                     }
+                }
+                GlyphButton {
+                    id: more
+                    visible: note.wide || title.truncated || message.truncated
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 5
+                    plain: true
+                    size: 24
+                    glyph: "chevron-right"
+                    glyphSize: 10
+                    rotation: note.wide ? -90 : 90
+                    text: note.wide ? i18n("Show less") : i18n("Show all of it")
+                    onClicked: note.wide = !note.wide
                 }
                 GlyphButton {
                     id: shut

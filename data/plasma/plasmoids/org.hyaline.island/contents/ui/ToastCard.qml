@@ -77,17 +77,7 @@ PlasmaCore.Window {
     }
     function open() {
         model.read = true;
-        if (model.hasDefaultAction) {
-            owner.notes.invokeDefaultAction(row(), behavior());
-            return;
-        }
-        const target = job && !running && !model.jobError ? String(model.jobDetails?.effectiveDestUrl ?? "") : "";
-        if (target) {
-            Qt.openUrlExternally(target);
-        } else {
-            owner.raise(model.desktopEntry);
-        }
-        close();
+        owner.opener.open(owner.notes, row(), model, close, close);
     }
 
     LayerShell.Window.scope: "notification"
