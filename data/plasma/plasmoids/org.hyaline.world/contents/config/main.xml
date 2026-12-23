@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="zones" type="String"><label>Time zones such as Asia/Tokyo, separated by commas</label></entry>
+  </group>
+</kcfg>

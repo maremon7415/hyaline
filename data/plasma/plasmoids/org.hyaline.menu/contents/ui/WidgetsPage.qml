@@ -17,6 +17,7 @@ ColumnLayout {
     // A new widget needs one line here: org.hyaline.<kind>, its name, glyph and height in grid units.
     readonly property var kinds: [
         { kind: "clock", name: i18n("Clock"), glyph: "clock", tall: 7.2 },
+        { kind: "world", name: i18n("World clock"), glyph: "clock", tall: 9 },
         { kind: "weather", name: i18n("Weather"), glyph: "cloud-sun", tall: 17 },
         { kind: "monitor", name: i18n("System monitor"), glyph: "gauge", tall: 9 },
         { kind: "calendar", name: i18n("Calendar"), glyph: "calendar", tall: 18 },

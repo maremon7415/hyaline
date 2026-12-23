@@ -33,13 +33,14 @@ Item {
     property alias dockProgress: look.dockProgress
     property alias dockStack: look.dockStack
     property alias focusQuiet: look.focusQuiet
+    property alias webSearch: look.webSearch
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     property var dockPanel: null // the dock's window, set by the dock
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
     function resetLook() {
         Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, dockBadges: true, dockPreviews: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
-            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true, focusQuiet: true });
+            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true, focusQuiet: true, webSearch: true });
     }
 
     // ---- hyaline/look.sh, for settings that belong to KDE ----
@@ -299,6 +300,7 @@ Item {
         property bool dockProgress: true // copies and downloads as a bar on the icon
         property bool dockStack: true // the newest downloads, beside the Trash
         property bool focusQuiet: true // Do Not Disturb while the focus timer runs
+        property bool webSearch: true // the last row of the launcher's results
     }
     Settings {
         id: store

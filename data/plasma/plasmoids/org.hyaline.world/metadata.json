@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.hyaline.world",
+        "Name": "Hyaline World Clock",
+        "Description": "The time in other cities, and whether it is day or night there",
+        "Icon": "preferences-system-time",
+        "Category": "Date and Time",
+        "License": "GPL-3.0-or-later",
+        "Version": "0.2.2"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

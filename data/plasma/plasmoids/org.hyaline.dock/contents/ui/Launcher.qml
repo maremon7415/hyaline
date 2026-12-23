@@ -35,7 +35,9 @@ PlasmaCore.AppletPopup {
         const known = (a.name + " " + a.words).toLowerCase().split(" ");
         return a.can && query.toLowerCase().split(/\s+/).every(w => known.some(k => k.startsWith(w)));
     })
-    readonly property var extras: actions.concat(files) // the list under the apps
+    readonly property var web: query.length < 2 || !Shared.webSearch ? [] : [{ name: i18n("Search the web for “%1”", query), hint: "DuckDuckGo", icon: "internet-web-browser",
+        act: () => Qt.openUrlExternally("https://duckduckgo.com/?q=" + encodeURIComponent(query)) }]
+    readonly property var extras: actions.concat(files, web) // the list under the apps
     // a whole name typed out means the action, not the first app that has the word somewhere
     readonly property bool direct: actions.length > 0 && actions[0].name.toLowerCase().replace(/\s/g, "") === query.toLowerCase().replace(/\s/g, "")
     property int extraRow: -1 // the one chosen with the arrow keys
@@ -418,7 +420,7 @@ PlasmaCore.AppletPopup {
                         readonly property int titleHeight: title.height
                         readonly property int rowHeight: 46
                         width: grid.width
-                        PC.Label { id: title; x: 10; topPadding: 6; bottomPadding: 4; text: launcher.actions.length === 0 ? i18n("Files") : launcher.files.length === 0 ? i18n("Actions") : i18n("Actions and files"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: 0.7 }
+                        PC.Label { id: title; x: 10; topPadding: 6; bottomPadding: 4; text: launcher.actions.length === 0 ? launcher.files.length === 0 ? i18n("Web") : i18n("Files") : launcher.files.length === 0 ? i18n("Actions") : i18n("Actions and files"); font.pixelSize: 12; font.weight: Font.DemiBold; opacity: 0.7 }
                         Repeater {
                             model: launcher.extras
                             MouseArea {
@@ -429,7 +431,7 @@ PlasmaCore.AppletPopup {
                                 height: list.rowHeight
                                 hoverEnabled: true
                                 Accessible.role: Accessible.Button
-                                Accessible.name: modelData.hint ? i18nc("file name, folder", "%1 in %2", modelData.name, modelData.hint) : modelData.name
+                                Accessible.name: modelData.path ? i18nc("file name, folder", "%1 in %2", modelData.name, modelData.hint) : modelData.name
                                 Accessible.onPressAction: launcher.openExtra(modelData)
                                 onClicked: launcher.openExtra(modelData)
                                 Rectangle {
@@ -437,7 +439,7 @@ PlasmaCore.AppletPopup {
                                     anchors.margins: 1
                                     radius: 12
                                     color: Kirigami.Theme.textColor
-                                    opacity: row.containsMouse || launcher.extraRow === row.index || launcher.direct && launcher.extraRow < 0 && row.index === 0 ? 0.13 : 0
+                                    opacity: row.containsMouse || launcher.extraRow === row.index || row.index === 0 && launcher.extraRow < 0 && (launcher.direct || grid.count === 0 && !found.querying) ? 0.13 : 0
                                     Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
                                 }
                                 Kirigami.Icon {

@@ -102,4 +102,13 @@ ColumnLayout {
             onFlipped: on => Shared.dockPreviews = on
         }
     }
+    Group {
+        title: i18n("App launcher")
+        SwitchLine {
+            title: i18n("Web search")
+            hint: i18n("The last result opens DuckDuckGo. Nothing is sent before you choose it")
+            on: Shared.webSearch
+            onFlipped: on => Shared.webSearch = on
+        }
+    }
 }
