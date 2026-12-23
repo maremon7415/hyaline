@@ -34,7 +34,7 @@ ColumnLayout {
     readonly property string helpers: 'const desks = desktops().filter(d => d.screen >= 0); const mine = d => d.widgets().filter(w => w.type.startsWith("org.hyaline."));'
         + 'let kept = {};'
     readonly property string report: 'print(JSON.stringify({ screens: Array.from({ length: screenCount }, (_, i) => { const g = screenGeometry(i); return { x: g.x, y: g.y, w: g.width, h: g.height }; }),'
-        + ' widgets: desks.reduce((all, d) => all.concat(mine(d).map(w => [w.type.slice(10), d.screen])), []),'
+        + ' widgets: desks.reduce((all, d) => all.concat(mine(d).map(w => [w.type.split(".").pop(), d.screen])), []),'
         + ' kept: encodeURIComponent(JSON.stringify(kept)).split(String.fromCharCode(39)).join("%27") }));'
     function arrange(wanted, screen) {
         shown = wanted;
