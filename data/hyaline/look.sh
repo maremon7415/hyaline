@@ -4,6 +4,7 @@
 # look.sh read                 one "key<TAB>value" line per setting
 # look.sh set KEY VALUE...     write and apply at once
 # look.sh sync                 rebuild what is made from the current look and accent
+# look.sh levels BOOL          true hides Plasma's volume popup, the island shows it then
 # look.sh follow               the same for app windows, if the accent comes from the wallpaper
 here=$(dirname "$(readlink -f "$0")")
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -161,5 +162,11 @@ case $1 in
 read) read_all ;;
 set) shift; set_all "$@" ;;
 sync) remember "$(glass)"; apps ;;
+levels)
+    [ "$(kreadconfig6 --file kwinrc --group Effect-hyaline_motion --key HideLevels --default false)" = "$2" ] || {
+        put kwinrc Effect-hyaline_motion HideLevels "$2"
+        kwin /Effects org.kde.kwin.Effects.reconfigureEffect hyaline_motion
+    }
+    ;;
 follow) [ "$(kreadconfig6 --file kdeglobals --group General --key accentColorFromWallpaper)" != true ] || apps ;;
 esac

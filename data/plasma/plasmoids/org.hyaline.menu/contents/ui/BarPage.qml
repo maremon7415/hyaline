@@ -43,6 +43,12 @@ ColumnLayout {
             on: Shared.pillMedia
             onFlipped: on => Shared.pillMedia = on
         }
+        SwitchLine {
+            title: i18n("Volume and brightness")
+            hint: i18n("In the island, instead of Plasma's popup")
+            on: Shared.pillLevels
+            onFlipped: on => Shared.pillLevels = on
+        }
         Line {
             title: i18n("Time format")
             Choice {

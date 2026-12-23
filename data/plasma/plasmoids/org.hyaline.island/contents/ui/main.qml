@@ -5,6 +5,7 @@ import org.kde.notificationmanager as Notifications
 import org.kde.plasma.clock as PlasmaClock
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.workspace.dbus as DBus
 import "../../../../../hyaline/kit"
 
 PlasmoidItem {
@@ -27,7 +28,7 @@ PlasmoidItem {
     readonly property int jobCount: history.activeJobsCount
     readonly property int jobPercent: history.jobsPercentage
     // One at a time, the one that ends soonest first.
-    readonly property string activity: jobCount > 0 ? "job" : focusing ? "focus" : playing && Shared.pillMedia ? "media" : ""
+    readonly property string activity: level ? "level" : jobCount > 0 ? "job" : focusing ? "focus" : playing && Shared.pillMedia ? "media" : ""
 
     // Focus timer: stored as an end time, so sleep or a slow tick never makes it drift.
     property double focusEnd: 0
@@ -52,6 +53,35 @@ PlasmoidItem {
             focusDone.sendEvent();
         }
     }
+
+    // Volume, brightness and the like: Plasma says what its popup would show, and the popup itself stays hidden (hyaline_motion).
+    property var level: null // { icon, share, text }, share is -1 for words only
+    function show(icon, share, text) {
+        level = { icon: icon, share: share, text: text };
+        fade.restart();
+    }
+    DBus.SignalWatcher {
+        enabled: Shared.pillLevels
+        service: "org.kde.plasmashell"
+        path: "/org/kde/osdService"
+        iface: "org.kde.osdService"
+        function dbusosdProgress(icon, now, most, words) { // D-Bus values come wrapped
+            root.show(icon.value, now.value / Math.max(1, most.value), i18n("%1%", now.value));
+        }
+        function dbusosdText(icon, words) {
+            root.show(icon.value, -1, words.value.replace(/\n/g, " · "));
+        }
+    }
+    Timer {
+        id: fade
+        interval: 1800
+        onTriggered: root.level = null
+    }
+    // Asked for each time, because the popup has to come back when this widget is taken off the bar.
+    readonly property bool levels: Shared.pillLevels
+    onLevelsChanged: Shared.changeLook("levels " + levels)
+    Component.onCompleted: Shared.changeLook("levels " + levels)
+    Component.onDestruction: Shared.changeLook("levels false")
 
     function ago(date) {
         const minutes = Math.floor((now - date) / 60000);

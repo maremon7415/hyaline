@@ -13,6 +13,7 @@ Item {
     property bool starting: false
     property bool attention: false
     property int badge: 0 // unread notifications
+    property real progress: -1 // of a copy or download, 0 to 1
 
     readonly property var dock: row.dock
     readonly property bool held: dock.dragSlot === slot
@@ -99,6 +100,24 @@ Item {
         scale: icon.row.wave.s[icon.slot] * icon.dock.iconSize / width
         opacity: icon.dock.pressedSlot === icon.slot && !icon.held ? 0.6 : 1
 
+        Rectangle { // dark under the bar, so it shows on any icon
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: parent.height * 0.76
+            visible: icon.progress >= 0
+            width: Math.round(parent.width * 0.78)
+            height: Math.max(4, Math.round(parent.height * 0.11))
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.62)
+            Rectangle {
+                readonly property int edge: Math.max(1, Math.round(parent.height * 0.2))
+                x: edge
+                y: edge
+                height: parent.height - 2 * edge
+                width: Math.max(height, (parent.width - 2 * edge) * Math.max(0, Math.min(1, icon.progress)))
+                radius: height / 2
+                color: "white"
+            }
+        }
         Rectangle { // in the icon, so it swells and hops with it
             x: parent.width - width * 0.82
             y: -height * 0.12

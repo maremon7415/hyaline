@@ -8,6 +8,7 @@ import org.kde.layershell as LayerShell
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.taskmanager as TaskManager
 import "../../../../../hyaline/kit"
 import "wave.js" as Wave
@@ -25,23 +26,27 @@ PlasmoidItem {
     // Shrinks when the row would not fit the screen.
     readonly property int iconSize: {
         const wanted = Math.round(height * 0.75);
-        const fits = Screen.width * 0.94 / (tasks.count + 2) / 1.24;
+        const fits = Screen.width * 0.94 / (tasks.count + 3) / 1.24;
         return Math.max(16, Math.min(wanted, fits));
     }
     readonly property int ground: Math.round((height + iconSize) / 2) - 2
     readonly property var geo: ({
-        apps: tasks.count, icon: iconSize, line: 1, launcher: Shared.dockApps, trash: Shared.dockTrash,
+        apps: tasks.count, icon: iconSize, line: 1, launcher: Shared.dockApps, stack: Shared.dockStack, trash: Shared.dockTrash,
         // a wave larger than usual needs wider gaps to take its room from
         gap: Math.round(iconSize * (0.22 + Math.max(0, Shared.dockZoom - 1.6) * 0.33)),
         peak: Shared.dockZoom, tight: 0, spill: 6
     })
     readonly property var home: Wave.rest(geo)
+    // Slots after the apps; the one right after them is the line.
+    readonly property int stackSlot: geo.apps + 1
+    readonly property int trashSlot: geo.apps + 2
+    readonly property int launcherSlot: geo.apps + 3
 
     // The wave. `pointer` is where the pointer is; `source` the point of the resting row found there.
     property real pointer: 0
     readonly property bool dragging: dragSlot >= 0
     readonly property bool pointed: mouse.containsMouse || dragging || drop.containsDrag
-    readonly property bool engaged: !menu && !launcherOpen && (pointed || focusSlot >= 0)
+    readonly property bool engaged: !menu && !sheetOpen && (pointed || focusSlot >= 0)
     property real strength: engaged && live ? 1 : 0
     readonly property real source: pointed || focusSlot < 0 ? Wave.source(geo, home, pointer, strength) : home.c[focusSlot]
     readonly property var wave: Wave.layout(geo, home, source, strength)
@@ -55,7 +60,9 @@ PlasmoidItem {
     property int menuSlot: -1
     property real menuClosedAt: 0
     property bool launcherOpen: false
-    property bool launcherWasOpen: false // the press on the dock has already closed it
+    property bool stackOpen: false
+    readonly property bool sheetOpen: launcherOpen || stackOpen
+    property int closedSlot: -1 // whose sheet the press on the dock has just closed
 
     // Pictures of an app's windows: after a short rest on its icon, until the pointer has left both.
     readonly property bool previewing: (previews.item?.slot ?? -1) >= 0
@@ -75,11 +82,12 @@ PlasmoidItem {
     property bool raised: false
     // A panel does not say when it is hidden, so tell from what makes it hide: icons must not jump over an empty edge.
     readonly property int hiding: panel?.visibilityMode ?? 0 // 1: always, 2: from windows
-    readonly property bool shown: engaged || launcherOpen || previewing || Shared.dockWanted || tasks.anyTaskDemandsAttention || !(hiding === 1 || hiding === 2 && touching.count > 0)
+    readonly property bool shown: engaged || sheetOpen || previewing || Shared.dockWanted || tasks.anyTaskDemandsAttention || !(hiding === 1 || hiding === 2 && touching.count > 0)
     property bool present: true
     readonly property var panel: Window.window
     property bool live: false // the stage has a frame on screen, the panel can stop drawing its icons
 
+    readonly property string stackFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
     property string trashLabel: i18n("Trash")
     readonly property bool trashFull: trashFiles.known && trashFiles.count > 0
 
@@ -103,9 +111,12 @@ PlasmoidItem {
     }
 
     function activate(slot, modifiers) {
-        if (slot === geo.apps + 2) {
+        if (slot === launcherSlot) {
             toggleLauncher();
-        } else if (slot === geo.apps + 1) {
+        } else if (slot === stackSlot) {
+            pile.active = true; // built on first use, then kept
+            pile.item.open();
+        } else if (slot === trashSlot) {
             Qt.openUrlExternally("trash:/");
         } else if (slot < geo.apps) {
             const task = index(slot); // for an app with several windows, all of them
@@ -127,13 +138,20 @@ PlasmoidItem {
         if (launcherOpen) {
             closeLauncher();
         } else {
-            sheet.active = true; // built on first use, then kept
+            sheet.asynchronous = false; // finishes at once when it is still being built
+            sheet.active = true;
             sheet.item.open();
         }
     }
     function closeLauncher() {
         if (sheet.item) {
             sheet.item.visible = false;
+        }
+    }
+    function closeSheets() {
+        closeLauncher();
+        if (pile.item) {
+            pile.item.visible = false;
         }
     }
     function newInstance(slot) {
@@ -161,7 +179,7 @@ PlasmoidItem {
         }
         menuSlot = slot;
         previews.item?.hide();
-        menu = (slot > geo.apps ? trashMenu : appMenu).createObject(dock, { dock: dock, slot: slot });
+        menu = (slot === trashSlot ? trashMenu : slot === stackSlot ? stackMenu : appMenu).createObject(dock, { dock: dock, slot: slot });
         menu.openAt(resting.iconAt(slot));
     }
     function menuGone(which) {
@@ -173,17 +191,32 @@ PlasmoidItem {
     }
 
     function confirmEmpty() {
-        emptyDialog.createObject(dock, { visualParent: resting.iconAt(geo.apps + 1) }).visible = true;
+        emptyDialog.createObject(dock, { visualParent: resting.iconAt(trashSlot) }).visible = true;
     }
 
     function run(command) {
         shell.connectSource(command);
     }
+    function quoted(urls) {
+        return urls.map(u => "'" + u.toString().replace(/'/g, "'\\''") + "'").join(" ");
+    }
+    function trash(urls) {
+        const files = urls.filter(u => u.toString().startsWith("file:"));
+        if (files.length > 0) {
+            run("kioclient move " + quoted(files) + " trash:/");
+        }
+    }
+    function reveal(url) {
+        DBus.SessionBus.asyncCall({ service: "org.freedesktop.FileManager1", path: "/org/freedesktop/FileManager1", iface: "org.freedesktop.FileManager1",
+            member: "ShowItems", signature: "(ass)", arguments: [[url.toString()], ""] });
+    }
     function dropped(urls, slot) {
-        if (slot === geo.apps + 1) {
-            const files = urls.filter(u => u.toString().startsWith("file:")).map(u => "'" + u.toString().replace(/'/g, "'\\''") + "'");
+        if (slot === trashSlot) {
+            trash(urls);
+        } else if (slot === stackSlot) { // a copy, except of what is there already
+            const files = urls.filter(u => u.toString().replace(/[/][^/]*$/, "") !== stackFolder.toString());
             if (files.length > 0) {
-                run("kioclient move " + files.join(" ") + " trash:/");
+                run("kioclient copy " + quoted(files.concat(stackFolder)));
             }
         } else if (urls.every(u => /\.desktop$/.test(u))) {
             urls.forEach(u => tasks.requestAddLauncher(u));
@@ -212,7 +245,7 @@ PlasmoidItem {
     toolTipSubText: ""
     Plasmoid.constraintHints: Plasmoid.CanFillArea
     // Never AcceptingInputStatus: Plasma then gives the first icon keyboard focus, which can close the launcher and leaves the wave standing.
-    Plasmoid.status: tasks.anyTaskDemandsAttention || Shared.dockWanted || launcherOpen || previewing ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
+    Plasmoid.status: tasks.anyTaskDemandsAttention || Shared.dockWanted || sheetOpen || previewing ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
     activationTogglesExpanded: false // the Meta key opens the launcher below
     Layout.preferredWidth: home.width + 2 * geo.spill
     Layout.minimumWidth: Layout.preferredWidth
@@ -248,9 +281,24 @@ PlasmoidItem {
         id: sheet
         readonly property var owner: dock
         active: false
+        asynchronous: true
         sourceComponent: Launcher {
             dock: sheet.owner
             visualParent: sheet.owner
+        }
+    }
+    Timer { // built in small steps once the login rush is over, so the first press of Meta is as quick as the next
+        interval: 8000
+        running: true
+        onTriggered: sheet.active = true
+    }
+    Loader {
+        id: pile
+        readonly property var owner: dock
+        active: false
+        sourceComponent: Stack {
+            dock: pile.owner
+            visualParent: resting.iconAt(pile.owner.stackSlot)
         }
     }
 
@@ -272,6 +320,18 @@ PlasmoidItem {
                 previews.item.show(dock.lookedAt);
             } else if (previews.item && !previews.item.hovered) {
                 previews.item.hide();
+            }
+        }
+    }
+    NumberKeys {
+        onPressed: slot => {
+            if (slot < geo.apps && Shared.dockPanel === dock.panel) { // one dock answers when there are several
+                // again and again: through all windows of the app
+                if (get(index(slot), roles.IsActive) && windowsOf(slot).length > 1) {
+                    cycle(slot, 1);
+                } else {
+                    activate(slot, 0);
+                }
             }
         }
     }
@@ -390,7 +450,7 @@ PlasmoidItem {
         onPositionChanged: event => {
             dock.pointer = event.x - resting.x;
             if (dock.dragging) {
-                const to = dock.hotSlot > dock.geo.apps + 1 ? 0 : Math.min(dock.hotSlot, tasks.count - 1);
+                const to = dock.hotSlot === dock.launcherSlot ? 0 : Math.min(dock.hotSlot, tasks.count - 1);
                 const from = dock.dragSlot;
                 if (to !== from) {
                     dock.reordering = true;
@@ -412,7 +472,7 @@ PlasmoidItem {
             dock.spent = grabbed;
             previews.item?.hide();
             if (event.button === Qt.RightButton) {
-                if (grabbed === dock.geo.apps || grabbed > dock.geo.apps + 1) {
+                if (grabbed === dock.geo.apps || grabbed === dock.launcherSlot) {
                     event.accepted = false; // the line and the launcher: the panel's own menu
                 } else {
                     dock.openMenu(grabbed);
@@ -422,7 +482,7 @@ PlasmoidItem {
                 grabbed = -1; // this click only closes the menu
             } else {
                 dock.pressedSlot = grabbed;
-                dock.launcherWasOpen = dock.launcherOpen;
+                dock.closedSlot = dock.launcherOpen ? dock.launcherSlot : dock.stackOpen ? dock.stackSlot : -1;
             }
         }
         onReleased: event => {
@@ -433,10 +493,8 @@ PlasmoidItem {
             } else if (grabbed < 0 || !containsMouse) {
                 return;
             } else if (event.button === Qt.LeftButton) {
-                if (dock.launcherWasOpen) {
-                    dock.closeLauncher();
-                }
-                if (!dock.launcherWasOpen || grabbed <= dock.geo.apps + 1) {
+                dock.closeSheets();
+                if (grabbed !== dock.closedSlot) {
                     dock.activate(grabbed, event.modifiers);
                 }
             } else if (event.button === Qt.MiddleButton) {
@@ -517,6 +575,10 @@ PlasmoidItem {
     Component {
         id: appMenu
         AppMenu {}
+    }
+    Component {
+        id: stackMenu
+        StackMenu {}
     }
     Component {
         id: trashMenu

@@ -7,7 +7,6 @@ import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as Notifications
 import org.kde.plasma.components as PC
 import org.kde.plasma.networkmanagement as Nm
-import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.private.batterymonitor as Power
 import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.kde.plasma.private.volume as Audio
@@ -91,7 +90,6 @@ FocusScope {
     Power.PowerProfilesControl { id: profiles; isSilent: center.open }
     Brightness.ScreenBrightnessControl { id: screens; isSilent: center.open }
     Notifications.Settings { id: notifications }
-    P5Support.DataSource { id: looks; engine: "executable"; onNewData: name => disconnectSource(name) }
     DBus.Properties {
         id: night
         busType: DBus.BusType.Session
@@ -246,7 +244,7 @@ FocusScope {
                         glyph: "contrast"
                         title: dark ? i18n("Dark look") : i18n("Light look")
                         Accessible.checkable: false
-                        onClicked: looks.connectSource("bash '" + decodeURIComponent(Qt.resolvedUrl("../../../../../hyaline/look.sh").toString().replace("file://", "")).replace(/'/g, "'\\''") + "' set mode " + (dark ? "light" : "dark"))
+                        onClicked: Shared.changeLook("set mode " + (dark ? "light" : "dark"))
                     }
                     Tile {
                         glyph: center.profile === "power-saver" ? "leaf" : center.profile === "performance" ? "bolt" : "gauge"

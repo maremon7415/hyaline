@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 .pragma library
 
-// Places the dock's slots. Slot numbers: 0 to apps-1 are apps, then the line, the Trash and the launcher.
+// Places the dock's slots. Slot numbers: 0 to apps-1 are apps, then the line, the stack of downloads, the Trash and the launcher.
 // On screen the launcher comes first, so places are slots turned by one. All values are in dock coordinates.
-// g: { apps, icon, line, gap, peak, tight, spill, launcher, trash }
+// g: { apps, icon, line, gap, peak, tight, spill, launcher, stack, trash }
 //   peak   scale of the icon under the pointer
 //   tight  how far the gaps may close to make room for the wave
 //   spill  how far the row may grow into the padding at either end
-//   launcher, trash  false leaves the icon out: its place stays in the lists, with no width and no gap
+//   launcher, stack, trash  false leaves the icon out: its place stays in the lists, with no width and no gap
 //
 // The pointer asks for a new wave on every frame, and finding its centre takes 14 tries. So the maths runs over these two
 // lists, one entry per place, instead of making new ones: only the answer that QML keeps is a new object.
@@ -15,17 +15,19 @@ const widths = [];
 const lifts = [];
 
 function measure(g) {
-    const n = g.apps + 3;
+    const n = g.apps + 4;
     for (let i = 0; i < n; ++i) {
         widths[i] = g.icon;
     }
     if (g.launcher === false) {
         widths[0] = 0;
     }
+    widths[n - 3] = g.stack === false && g.trash === false ? 0 : g.line;
+    if (g.stack === false) {
+        widths[n - 2] = 0;
+    }
     if (g.trash === false) {
-        widths[n - 2] = widths[n - 1] = 0;
-    } else {
-        widths[n - 2] = g.line;
+        widths[n - 1] = 0;
     }
     return n;
 }

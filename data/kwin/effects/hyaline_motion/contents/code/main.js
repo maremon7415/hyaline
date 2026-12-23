@@ -7,8 +7,10 @@ const OPEN = 280;
 const CLOSE = 150;
 
 let style; // "spring", "soft" or "none"
+let hideLevels; // the island shows volume and brightness, so Plasma's popup for them must not
 function readStyle() {
     style = effect.readConfig("Style", "spring");
+    hideLevels = String(effect.readConfig("HideLevels", false)) === "true";
 }
 readStyle();
 effect.configChanged.connect(readStyle);
@@ -34,6 +36,11 @@ function release(w) {
 effect.animationEnded.connect(release);
 
 effects.windowAdded.connect(w => {
+    // Over a fullscreen window the bar with the island is out of sight, so there the popup stays.
+    if (hideLevels && w.onScreenDisplay && w.windowClass.startsWith("plasmashell") && !effects.activeWindow?.fullScreen) {
+        set({ window: w, duration: 1, type: Effect.Opacity, from: 0, to: 0 });
+        return;
+    }
     if (!wanted(w) || effect.isGrabbed(w, Effect.WindowAddedGrabRole)) {
         return;
     }

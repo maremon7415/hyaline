@@ -13,9 +13,52 @@ Row {
     readonly property string clockText: clock.text
     readonly property int unread: island.notifications.unreadNotificationsCount
 
+    readonly property var said: island.level ?? { icon: "", share: -1, text: "" }
+
     spacing: 9
     add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration * 1.6 } }
 
+    Row {
+        visible: face.island.activity === "level"
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 8
+        Kirigami.Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: valid
+            width: 16
+            height: 16
+            source: face.said.icon
+            isMask: true
+            color: Kirigami.Theme.textColor
+        }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: face.said.share >= 0
+            width: 96
+            height: 5
+            radius: 2.5
+            color: Shared.ink(Kirigami.Theme.textColor, 0.22)
+            Rectangle {
+                width: Math.max(height, parent.width * Math.min(1, face.said.share))
+                height: parent.height
+                radius: parent.radius
+                color: Shared.mark(Kirigami.Theme.highlightColor, Kirigami.Theme.textColor)
+                Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+            }
+        }
+        PC.Label {
+            anchors.verticalCenter: parent.verticalCenter
+            // as wide as "100%", so the bar is not laid out again with every step
+            width: face.said.share >= 0 ? Math.max(implicitWidth, widest.advanceWidth) : Math.min(implicitWidth, 320)
+            horizontalAlignment: face.said.share >= 0 ? Text.AlignRight : Text.AlignLeft
+            text: face.said.text
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            font: clock.font
+            TextMetrics { id: widest; font: clock.font; text: i18n("%1%", 100) }
+        }
+        Dot {}
+    }
     Row {
         visible: face.island.activity === "media"
         anchors.verticalCenter: parent.verticalCenter
@@ -99,7 +142,7 @@ Row {
         Dot {}
     }
     PC.Label {
-        visible: Shared.pillDate
+        visible: Shared.pillDate && face.island.activity !== "level"
         anchors.verticalCenter: parent.verticalCenter
         text: face.island.now.toLocaleDateString(Qt.locale(), "ddd d MMM")
         font.pixelSize: 13

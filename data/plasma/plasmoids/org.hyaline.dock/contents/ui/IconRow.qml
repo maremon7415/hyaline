@@ -11,7 +11,7 @@ Item {
     property bool stage: false // the moving copy, drawn above the panel
 
     function iconAt(slot) {
-        return slot > dock.geo.apps + 1 ? launcher : slot > dock.geo.apps ? trash : apps.itemAt(slot);
+        return slot === dock.launcherSlot ? launcher : slot === dock.trashSlot ? trash : slot === dock.stackSlot ? stack : apps.itemAt(slot);
     }
 
     component Entry: DockIcon {
@@ -22,6 +22,7 @@ Item {
         activeFocusOnTab: !strip.stage
         Accessible.ignored: strip.stage
         Accessible.role: Accessible.Button
+        Accessible.description: progress >= 0 ? i18nc("progress of a copy or download", "%1% done", Math.round(progress * 100)) : ""
         Accessible.name: badge > 0 ? i18ncp("app name, unread notifications", "%2, %1 new notification", "%2, %1 new notifications", badge, label) : label
         Accessible.focusable: true
         Accessible.onPressAction: dock.activate(slot, 0)
@@ -50,7 +51,7 @@ Item {
 
     Entry {
         id: launcher
-        slot: strip.dock.geo.apps + 2
+        slot: strip.dock.launcherSlot
         visible: Shared.dockApps
         label: i18n("Apps")
         source: "hyaline-apps"
@@ -70,10 +71,11 @@ Item {
             starting: model.IsStartup
             attention: model.IsDemandingAttention
             badge: strip.dock.badges.of(model.AppId)
+            progress: strip.dock.badges.progressOf(model.AppId)
         }
     }
     Rectangle {
-        visible: Shared.dockTrash
+        visible: Shared.dockStack || Shared.dockTrash
         x: Math.round(strip.wave.c[strip.dock.geo.apps] - width / 2)
         y: strip.dock.ground - strip.dock.iconSize * 0.92
         width: 1
@@ -82,8 +84,15 @@ Item {
         opacity: 0.22
     }
     Entry {
+        id: stack
+        slot: strip.dock.stackSlot
+        visible: Shared.dockStack
+        label: i18n("Downloads")
+        source: "folder-downloads"
+    }
+    Entry {
         id: trash
-        slot: strip.dock.geo.apps + 1
+        slot: strip.dock.trashSlot
         visible: Shared.dockTrash
         label: strip.dock.trashLabel
         source: strip.dock.trashFull ? "user-trash-full" : "user-trash"

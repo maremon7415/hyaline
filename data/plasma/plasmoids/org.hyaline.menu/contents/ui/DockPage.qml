@@ -75,6 +75,12 @@ ColumnLayout {
             on: Shared.dockApps
             onFlipped: on => Shared.dockApps = on
         }
+        SwitchLine {
+            title: i18n("Downloads")
+            hint: i18n("The newest files in one click, to open or drag out")
+            on: Shared.dockStack
+            onFlipped: on => Shared.dockStack = on
+        }
         SwitchLine { title: i18n("Trash"); on: Shared.dockTrash; onFlipped: on => Shared.dockTrash = on }
         SwitchLine { title: i18n("Names above icons"); on: Shared.dockNames; onFlipped: on => Shared.dockNames = on }
         SwitchLine {
@@ -82,6 +88,12 @@ ColumnLayout {
             hint: i18n("A number on the icon, until you open the app")
             on: Shared.dockBadges
             onFlipped: on => Shared.dockBadges = on
+        }
+        SwitchLine {
+            title: i18n("Progress")
+            hint: i18n("A bar on the icon while the app copies or downloads")
+            on: Shared.dockProgress
+            onFlipped: on => Shared.dockProgress = on
         }
         SwitchLine {
             title: i18n("Window previews")

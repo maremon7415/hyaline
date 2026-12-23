@@ -4,6 +4,7 @@ import QtCore
 import QtQuick
 import org.kde.ki18n
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 
 // One copy for the whole shell: weather is fetched once however many widgets show it.
 Item {
@@ -28,13 +29,26 @@ Item {
     property alias widgetCards: look.widgetCards
     property alias clockSeconds: look.clockSeconds
     property alias widgetMemory: look.widgetMemory
+    property alias pillLevels: look.pillLevels
+    property alias dockProgress: look.dockProgress
+    property alias dockStack: look.dockStack
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     property var dockPanel: null // the dock's window, set by the dock
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
     function resetLook() {
         Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, dockBadges: true, dockPreviews: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
-            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true });
+            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true });
+    }
+
+    // ---- hyaline/look.sh, for settings that belong to KDE ----
+    function changeLook(words) {
+        looks.connectSource("bash '" + decodeURIComponent(Qt.resolvedUrl("../look.sh").toString().replace("file://", "")).replace(/'/g, "'\\''") + "' " + words);
+    }
+    P5Support.DataSource {
+        id: looks
+        engine: "executable"
+        onNewData: source => disconnectSource(source)
     }
 
     // ---- surfaces that fit both colour schemes. "text" is the text colour of the place they lie on. ----
@@ -267,6 +281,9 @@ Item {
         property bool widgetCards: false
         property bool clockSeconds: true
         property string widgetMemory: "{}" // settings of desktop widgets that were switched off, by type
+        property bool pillLevels: true // volume and brightness, instead of Plasma's popup
+        property bool dockProgress: true // copies and downloads as a bar on the icon
+        property bool dockStack: true // the newest downloads, beside the Trash
     }
     Settings {
         id: store

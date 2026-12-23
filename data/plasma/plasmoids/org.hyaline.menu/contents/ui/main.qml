@@ -8,6 +8,7 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.taskmanager as TaskManager
+import "../../../../../hyaline/kit"
 
 PlasmoidItem {
     id: root
@@ -34,7 +35,7 @@ PlasmoidItem {
     Timer {
         id: follow
         interval: 3000
-        onTriggered: root.run("bash '" + decodeURIComponent(Qt.resolvedUrl("../../../../../hyaline/look.sh").toString().replace("file://", "")).replace(/'/g, "'\\''") + "' follow")
+        onTriggered: Shared.changeLook("follow")
     }
 
     preferredRepresentation: compactRepresentation
