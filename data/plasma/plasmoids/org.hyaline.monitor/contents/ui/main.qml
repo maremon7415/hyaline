@@ -13,6 +13,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "monitor" }]
 
     fullRepresentation: ColumnLayout {
         id: card
@@ -69,7 +70,7 @@ PlasmoidItem {
             id: heat
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            visible: text.length > 0
+            visible: Shared.monitorHeat && text.length > 0
             // Machines without a sensor simply lose that half.
             text: [Stats.heat.number ? i18n("CPU %1°", Math.round(Stats.heat.number)) : "", gpuHeat.number ? i18n("Graphics %1°", Math.round(gpuHeat.number)) : ""].filter(Boolean).join("   ·   ")
             color: Math.max(Stats.heat.number, gpuHeat.number) >= 90 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor

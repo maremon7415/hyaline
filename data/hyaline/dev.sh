@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Local facts for the developer widgets, one tab-separated line each. Nothing leaves this machine.
+# Facts for the developer widgets, one tab-separated line each. Nothing leaves this machine, except that "github" asks GitHub.
 # dev.sh now [FOLDER...]      repo, port and container lines
-# dev.sh commits [FOLDER...]  "day<TAB>YYYY-MM-DD<TAB>COUNT" for your own commits of the last 26 weeks
+# dev.sh commits [FOLDER...]  "day<TAB>YYYY-MM-DD<TAB>COUNT" for your own commits of the last year
+# dev.sh github [NAME]        the same lines from a GitHub profile; without a name, of the account "gh" is signed in to
+#                             exit code 3: no such account, 4: no answer
 mode=$1
 shift
 export GIT_OPTIONAL_LOCKS=0
 quick_git() { timeout 4 git -c core.fsmonitor=false -c core.quotePath=false "$@" 2>/dev/null; }
 
-folders=("$@")
+folders=("${@/#\~/$HOME}")
 if [ $# -eq 0 ]; then
     folders=(~/projects ~/Projects ~/code ~/Code ~/dev ~/src ~/repos ~/git ~/work)
 fi
@@ -45,8 +47,29 @@ now)
 commits)
     me=$(quick_git config --global user.email) || exit 0
     while IFS=$'\t' read -r _ dir; do
-        quick_git -C "$dir" log --all --no-merges --since=26.weeks --fixed-strings --author="$me" --date=short --format='%H %ad'
+        quick_git -C "$dir" log --all --no-merges --since=1.year --fixed-strings --author="$me" --date=short --format='%H %ad'
     done < <(repos) | sort -u | cut -d' ' -f2 | sort | uniq -c | awk '{ printf "day\t%s\t%s\n", $2, $1 }'
+    ;;
+github)
+    name=${1:-}
+    [[ $name =~ ^[A-Za-z0-9-]{0,39}$ ]] || exit 3
+    who=viewer
+    [ -z "$name" ] || who="user(login: \"$name\")"
+    # Signed in, GitHub also counts private work. Without that the public page has the same calendar.
+    if command -v gh >/dev/null && timeout 15 gh api graphql -f query="{ $who { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }" \
+        --jq '.data[].contributionsCollection.contributionCalendar.weeks[].contributionDays[] | "day\t\(.date)\t\(.contributionCount)"' 2>/dev/null; then
+        exit 0
+    fi
+    if [ -z "$name" ]; then
+        gh auth token >/dev/null 2>&1 && exit 4
+        exit 3
+    fi
+    page=$(curl -sS -m 15 -w '\n%{http_code}' "https://github.com/users/$name/contributions" 2>/dev/null) || exit 4
+    case ${page##*$'\n'} in 200) ;; 404) exit 3 ;; *) exit 4 ;; esac
+    awk 'match($0, /data-date="[^"]+" id="[^"]+"/) { split(substr($0, RSTART, RLENGTH), p, "\""); date[p[4]] = p[2] }
+        match($0, /<tool-tip[^>]* for="[^"]+"[^>]*>[0-9,]+ contribution/) { split(substr($0, RSTART, RLENGTH), p, / for="/); split(p[2], q, "\"")
+            text = substr($0, RSTART, RLENGTH); sub(/.*>/, "", text); gsub(/,/, "", text); count[q[1]] = text + 0 }
+        END { for (id in date) printf "day\t%s\t%d\n", date[id], count[id] }' <<<"$page" | sort | grep . || exit 4
     ;;
 esac
 exit 0

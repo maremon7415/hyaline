@@ -10,6 +10,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "weather" }]
 
     fullRepresentation: WeatherFace {
         Layout.minimumWidth: 190

@@ -10,7 +10,7 @@ ColumnLayout {
     required property date today
     property int offset: 0
     readonly property date first: new Date(today.getFullYear(), today.getMonth() + offset, 1)
-    readonly property int weekStart: Qt.locale().firstDayOfWeek % 7 // 0 = Sunday
+    readonly property int weekStart: Shared.firstDay
     readonly property int lead: (first.getDay() - weekStart + 7) % 7
 
     spacing: 4

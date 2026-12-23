@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "../../../../../hyaline/kit"
 
 // One icon with its dot. Lives twice: at rest in the panel, and on the stage that draws the wave.
 Item {
@@ -24,7 +25,7 @@ Item {
     property int oldSlot: slot
 
     function bounce() {
-        if (row.stage && dock.animated && !hop.running) {
+        if (row.stage && dock.animated && Shared.dockBounce && !hop.running) {
             hops = 0;
             hop.start();
         }
@@ -141,11 +142,11 @@ Item {
     }
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: icon.dock.ground + 3
-        visible: icon.running
-        width: 4
-        height: 4
-        radius: 2
+        y: icon.dock.ground + Math.max(2, Math.round(icon.dock.iconSize * 0.055))
+        visible: icon.running && (Shared.dockMark !== "none" || icon.attention)
+        height: Math.max(3, Math.round(icon.dock.iconSize * 0.07))
+        width: Shared.dockMark === "line" ? Math.round(icon.dock.iconSize * 0.36) : height
+        radius: height / 2
         color: icon.attention ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
         opacity: icon.attention ? 1 : 0.85
     }

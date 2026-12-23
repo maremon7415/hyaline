@@ -13,6 +13,7 @@ PC.AbstractButton {
     property bool on: false
     property real tint: 0.64
     property real corner: 18
+    property bool dock: false // a row of icons at the bottom instead of a window
     property string leftDots
     property string rightDots
 
@@ -64,10 +65,11 @@ PC.AbstractButton {
             }
             Item {
                 id: pane
-                x: 16
-                y: 12
-                width: scene.width - 32
-                height: scene.height - 22
+                x: mini.dock ? 12 : 16
+                y: mini.dock ? 42 : 12
+                width: scene.width - 2 * x
+                height: mini.dock ? 26 : scene.height - 22
+                visible: !mini.dock || mini.tint >= 0
                 layer.enabled: true
                 layer.smooth: true
                 layer.effect: MultiEffect {
@@ -102,6 +104,7 @@ PC.AbstractButton {
                 Dots { x: 9; y: 8; order: mini.leftDots }
                 Dots { anchors.right: parent.right; anchors.rightMargin: 9; y: 8; order: mini.rightDots }
                 Column {
+                    visible: !mini.dock
                     x: 10
                     y: 25
                     spacing: 6
@@ -116,6 +119,15 @@ PC.AbstractButton {
                             opacity: 0.55
                         }
                     }
+                }
+            }
+            Row {
+                anchors.centerIn: pane
+                visible: mini.dock
+                spacing: 5
+                Repeater {
+                    model: ["#4f9dff", "#8d6bff", "#f0883e", "#3dae5c"]
+                    Rectangle { required property string modelData; width: 14; height: 14; radius: 4; color: modelData }
                 }
             }
             Rectangle {

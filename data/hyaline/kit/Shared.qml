@@ -34,15 +34,32 @@ Item {
     property alias dockStack: look.dockStack
     property alias focusQuiet: look.focusQuiet
     property alias webSearch: look.webSearch
+    property alias dockFill: look.dockFill
+    property alias dockGap: look.dockGap
+    property alias dockClick: look.dockClick
+    property alias dockFrom: look.dockFrom
+    property alias dockBounce: look.dockBounce
+    property alias dockMark: look.dockMark
+    property alias commitSource: look.commitSource
+    property alias githubName: look.githubName
+    property alias projectFolders: look.projectFolders
+    property alias weekStart: look.weekStart
+    property alias holidays: look.holidays
+    property alias monitorHeat: look.monitorHeat
+    property alias photoMinutes: look.photoMinutes
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     property var docks: [] // every dock and island adds itself: there can be one on each screen
     property int islands: 0
     readonly property var dockPanel: docks.find(d => d.panel)?.panel ?? null // Customize Hyaline sets size and hiding on it
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
+    property var customizer: null // the menu in the bar, which owns that window
+    readonly property var folders: projectFolders.split(",").map(f => f.trim()).filter(Boolean)
+    readonly property int firstDay: weekStart >= 0 ? weekStart : Qt.locale().firstDayOfWeek % 7 // 0 = Sunday
     function resetLook() {
         Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, dockBadges: true, dockPreviews: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
-            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true, focusQuiet: true, webSearch: true });
+            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true, focusQuiet: true, webSearch: true,
+            dockFill: 0.08, dockGap: 0.22, dockClick: "minimize", dockFrom: "all", dockBounce: true, dockMark: "dot", commitSource: "local", projectFolders: "", weekStart: -1, holidays: true, monitorHeat: true, photoMinutes: 5 });
     }
 
     // ---- hyaline/look.sh, for settings that belong to KDE ----
@@ -95,8 +112,9 @@ Item {
     property double fetchedAt: 0
     property int ticket: 0 // goes up with every city change
     readonly property bool imperial: store.unit ? store.unit === "F" : Qt.locale().measurementSystem === Locale.ImperialUSSystem
-    function toggleUnit() {
-        store.unit = imperial ? "C" : "F";
+    property alias unit: store.unit
+    function setUnit(unit) {
+        store.unit = unit;
         fetchedAt = 0;
         ticket++;
         loading = false;
@@ -303,6 +321,19 @@ Item {
         property bool dockStack: true // the newest downloads, beside the Trash
         property bool focusQuiet: true // Do Not Disturb while the focus timer runs
         property bool webSearch: true // the last row of the launcher's results
+        property real dockFill: 0.08 // how dense the dock's glass is, 0 to 1; below 0 there is none, only icons
+        property real dockGap: 0.22 // between two icons, in icon sizes
+        property string dockClick: "minimize" // on the app in front: "minimize", "next" window or "none"
+        property string dockFrom: "all" // open apps of "all" desktops, this "desktop" or this "screen"
+        property bool dockBounce: true
+        property string dockMark: "dot" // under open apps: "dot", "line" or "none"
+        property string commitSource: "local" // or "github"
+        property string githubName: "" // empty asks the gh command
+        property string projectFolders: "" // separated by commas, empty for the usual ones
+        property int weekStart: -1 // 0 is Sunday; -1 follows the system region
+        property bool holidays: true
+        property bool monitorHeat: true
+        property int photoMinutes: 5
     }
     Settings {
         id: store

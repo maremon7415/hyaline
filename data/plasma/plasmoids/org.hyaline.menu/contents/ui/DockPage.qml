@@ -29,16 +29,55 @@ ColumnLayout {
         opacity: 0.8
     }
     Group {
+        title: i18n("Glass")
+        enabled: Boolean(page.panel)
+        RowLayout {
+            Layout.margins: 6
+            spacing: 4
+            uniformCellSizes: true
+            Repeater {
+                model: [{ name: i18n("Icons only"), fill: -1 }, { name: i18n("Clear"), fill: 0.08 }, { name: i18n("Frosted"), fill: 0.34 }, { name: i18n("Solid"), fill: 1 }]
+                Mini {
+                    required property var modelData
+                    text: modelData.name
+                    dock: true
+                    tint: modelData.fill
+                    on: Shared.dockFill < 0 || Shared.dockFill >= 1 ? modelData.fill === Shared.dockFill
+                        : modelData.fill === 0.08 ? Shared.dockFill < 0.2 : modelData.fill === 0.34 && Shared.dockFill >= 0.2
+                    onClicked: Shared.dockFill = modelData.fill
+                }
+            }
+        }
+        SliderLine {
+            title: i18n("Density")
+            hint: i18n("From clear to frosted")
+            enabled: Shared.dockFill >= 0 && Shared.dockFill < 1
+            glyph: "drop"
+            from: 0; to: 0.7; step: 0.02
+            amount: Math.max(0, Math.min(0.7, Shared.dockFill))
+            reading: enabled ? Math.round(amount * 100) + "%" : ""
+            onChosen: v => Shared.dockFill = v
+        }
+    }
+    Group {
         title: i18n("Size")
         enabled: Boolean(page.panel)
         SliderLine {
             title: i18n("Icon size")
             hint: i18n("Shrinks by itself when the row gets full")
             glyph: "dock"
-            from: 48; to: 104; step: 2
-            amount: page.panel?.thickness ?? 74
+            from: 40; to: 104; step: 2
+            amount: page.panel?.thickness ?? 52
             reading: i18nc("pixels", "%1 px", Math.round(amount * 0.75))
             onChosen: v => page.panel.thickness = Math.round(v)
+        }
+        SliderLine {
+            title: i18n("Space between icons")
+            glyph: "topbar"
+            from: 0.1; to: 0.5; step: 0.02
+            amount: Shared.dockGap
+            reading: Math.round(amount * 100) + "%"
+            onChosen: v => Shared.dockGap = v
         }
         SliderLine {
             title: i18n("Magnification")
@@ -64,6 +103,42 @@ ColumnLayout {
                 value: page.panel?.visibilityMode ?? 0
                 onPicked: v => page.panel.visibilityMode = v
             }
+        }
+        Line {
+            title: i18n("Click on the app in front")
+            Choice {
+                Layout.preferredWidth: 340
+                labels: [i18n("Minimizes"), i18n("Next window"), i18n("Nothing")]
+                values: ["minimize", "next", "none"]
+                value: Shared.dockClick
+                onPicked: v => Shared.dockClick = v
+            }
+        }
+        Line {
+            title: i18n("Open apps from")
+            Choice {
+                Layout.preferredWidth: 340
+                labels: [i18n("Everywhere"), i18n("This desktop"), i18n("This screen")]
+                values: ["all", "desktop", "screen"]
+                value: Shared.dockFrom
+                onPicked: v => Shared.dockFrom = v
+            }
+        }
+        Line {
+            title: i18n("Mark under open apps")
+            Choice {
+                Layout.preferredWidth: 340
+                labels: [i18n("Dot"), i18n("Line"), i18n("None")]
+                values: ["dot", "line", "none"]
+                value: Shared.dockMark
+                onPicked: v => Shared.dockMark = v
+            }
+        }
+        SwitchLine {
+            title: i18n("Bounce")
+            hint: i18n("When an app starts or wants your attention")
+            on: Shared.dockBounce
+            onFlipped: on => Shared.dockBounce = on
         }
     }
     Group {

@@ -41,6 +41,7 @@ PlasmoidItem {
     }
 
     preferredRepresentation: fullRepresentation
+    Plasmoid.contextualActions: [CustomizeAction { page: "BarPage.qml" }]
 
     Nm.ConnectionIcon {
         id: network

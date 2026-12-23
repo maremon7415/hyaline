@@ -21,6 +21,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.ShadowBackground | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "photos" }]
     onPathChanged: look()
     Component.onCompleted: look()
 
@@ -59,7 +60,7 @@ PlasmoidItem {
         }
     }
     Timer {
-        interval: 5 * 60000
+        interval: Shared.photoMinutes * 60000
         repeat: true
         running: root.visible
         onTriggered: root.next()

@@ -21,8 +21,15 @@ PlasmaCore.Window {
     ]
     readonly property bool closeAtLeft: look.now.left.includes("X")
 
-    function open() {
+    property string part // the kind of widget whose settings are wanted
+
+    function open(file, wanted) {
         look.load();
+        if (file) {
+            page = pages.findIndex(p => p.file === file);
+        }
+        part = "";
+        part = wanted;
         visible = true;
         requestActivate();
         nav.itemAt(page).forceActiveFocus();
@@ -32,7 +39,7 @@ PlasmaCore.Window {
         look.set(look.defaults);
         Shared.resetLook();
         if (Shared.dockPanel) {
-            Shared.dockPanel.thickness = 74;
+            Shared.dockPanel.thickness = 52;
             Shared.dockPanel.visibilityMode = 2;
         }
     }
@@ -241,7 +248,18 @@ PlasmaCore.Window {
                 onLoaded: {
                     item.look = look;
                     scroll.contentItem.contentY = 0;
+                    if (item.part !== undefined) {
+                        item.part = Qt.binding(() => window.part);
+                    }
                     arrive.restart();
+                }
+                Connections {
+                    target: body.item
+                    ignoreUnknownSignals: true
+                    function onFound(group) {
+                        const view = scroll.contentItem;
+                        view.contentY = Math.max(0, Math.min(group.y - 4, view.contentHeight - view.height));
+                    }
                 }
                 transform: Translate { id: shift }
                 ParallelAnimation {

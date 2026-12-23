@@ -12,6 +12,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "dev" }]
 
     fullRepresentation: ColumnLayout {
         id: card
@@ -43,6 +44,7 @@ PlasmoidItem {
         Shell {
             id: facts
             mode: "now"
+            args: Shared.folders
             every: 120000 // "git status" is the dear part; pointing at the widget asks at once
             wanted: root.visible && !covered.yes
             onNewData: card.now = Date.now()
@@ -117,7 +119,7 @@ PlasmoidItem {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: facts.loaded && card.repos.length === 0
-            text: i18n("No repositories in ~/projects, ~/code, ~/src…")
+            text: i18n("No repositories in %1", Shared.folders.join(", ") || "~/projects, ~/code, ~/src…")
             opacity: 0.7
         }
 

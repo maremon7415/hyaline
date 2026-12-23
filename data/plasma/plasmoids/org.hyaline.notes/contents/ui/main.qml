@@ -14,6 +14,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "notes" }]
 
     // The checklist is the one in the island's Today page. The note belongs to this widget.
     Settings {

@@ -133,6 +133,7 @@ PlasmoidItem {
     }
 
     preferredRepresentation: compactRepresentation
+    Plasmoid.contextualActions: [CustomizeAction { page: "BarPage.qml" }]
     toolTipMainText: ""
     toolTipSubText: ""
 

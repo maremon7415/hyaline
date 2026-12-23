@@ -63,16 +63,16 @@ Then log out and back in. To go back: `./uninstall.sh`.
 
 ### Make it yours
 
-Open the system menu at the left of the bar and choose *Customize Hyaline*. Every change shows at once:
+Open the system menu at the left of the bar and choose *Customize Hyaline*. Or right-click the dock, the bar or a widget and choose it there: that opens the page with its settings. Every change shows at once:
 
 | Page | What you can change |
 | --- | --- |
 | Appearance | dark, light or automatic, clear, balanced or tinted glass, blur, edge bending, accent colour, also taken from your wallpaper |
-| Dock | icon size, magnification, when it hides, what it shows, web search in the launcher |
+| Dock | clear, frosted or solid glass, or icons only, icon size and spacing, magnification, when it hides, what a click does, which open apps it lists, what it shows, web search in the launcher |
 | Top bar | shape and width, date, seconds, 12 or 24 hours, volume and brightness in the clock, notifications, quiet while focusing |
 | Windows | buttons left or right, round or crisp corners, what the four screen corners do, pointer size |
 | Motion | speed, how windows open, water effects |
-| Desktop widgets | which ones, and on which screen |
+| Desktop widgets | which ones, on which screen, and their own settings: city and °C or °F, clock format, first day of the week, commits from this computer or from GitHub, project folders and more |
 
 ![Customize Hyaline](docs/customize.webp)
 
@@ -189,6 +189,7 @@ Hyaline has no telemetry and no account.
 
 - **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
 - **Web search** in the launcher opens [duckduckgo.com](https://duckduckgo.com) in your browser with the words you typed, when you choose that row or press Return and nothing else matches. Nothing is sent while you type. *Customize Hyaline*, page Dock, turns it off.
+- **Commit history** counts the git commits on this computer. Only if you choose GitHub in *Customize Hyaline*, page Desktop widgets, it asks [github.com](https://github.com) twice an hour for the days of your profile, through the `gh` command if you use it.
 - **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
 
 `install.sh` downloads the engine source from GitHub, at one fixed commit.

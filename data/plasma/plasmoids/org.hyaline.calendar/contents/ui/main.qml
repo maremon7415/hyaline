@@ -19,6 +19,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "calendar" }]
     onDayKeyChanged: {
         today = clock.dateTime;
         home();
@@ -71,18 +72,24 @@ PlasmoidItem {
     Instantiator {
         // Holidays need no setup, PIM events exist only where Akonadi does.
         model: plugins.model
-        delegate: QtObject { required property string pluginId }
-        onObjectAdded: (i, plugin) => {
-            if (["holidaysevents", "pimevents"].includes(plugin.pluginId) && !plugins.enabledPlugins.includes(plugin.pluginId)) {
-                plugins.enabledPlugins = plugins.enabledPlugins.concat(plugin.pluginId);
+        delegate: QtObject {
+            required property string pluginId
+            readonly property bool wanted: pluginId === "pimevents" || pluginId === "holidaysevents" && Shared.holidays
+            function apply() {
+                const others = plugins.enabledPlugins.filter(p => p !== pluginId);
+                if (wanted !== plugins.enabledPlugins.includes(pluginId)) {
+                    plugins.enabledPlugins = wanted ? others.concat(pluginId) : others;
+                }
             }
+            onWantedChanged: apply()
+            Component.onCompleted: apply()
         }
     }
     PlasmaCalendar.Calendar {
         id: month
         days: 7
         weeks: 6
-        firstDayOfWeek: Qt.locale().firstDayOfWeek
+        firstDayOfWeek: Shared.firstDay
         today: root.today
         Component.onCompleted: daysModel.setPluginsManager(plugins)
     }

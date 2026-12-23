@@ -24,7 +24,7 @@ bar.addWidget("org.hyaline.status");
 
 const dock = new Panel;
 dock.location = "bottom";
-dock.height = 74;
+dock.height = 52;
 dock.floating = true;
 dock.lengthMode = "fit";
 dock.alignment = "center";

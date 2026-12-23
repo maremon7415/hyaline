@@ -125,7 +125,7 @@ Item {
                         text: Shared.imperial ? i18n("Switch to Celsius") : i18n("Switch to Fahrenheit")
                         shown: degrees.hovered
                     }
-                    onClicked: Shared.toggleUnit()
+                    onClicked: Shared.setUnit(Shared.imperial ? "C" : "F")
                     Keys.onReturnPressed: clicked()
                     transform: Jelly { body: degrees; down: degrees.down }
                     background: Rectangle {

@@ -247,17 +247,19 @@ class Sheet:
             write(f"plasma/desktoptheme/{self.theme}/{path}", svg)
 
 
-def panel(fill, shade=.30):
+def panel(solid=False, shade=.30):
     s = Sheet()
-    if fill < 1:
+    if not solid:
         # Top bar: no surface of its own. The engine colours it while attached, kit/BarShape.qml draws "pill" while it floats.
         s.frame("north", R_BAR, .04, (2, 10, 2, 10), cls="Shade", mask=True)
         s.frame("pill", R_BAR, shade, None, cls="Shade", rim=(.46, .16))
     else:
         s.frame("north", 2, 1, (2, 10, 2, 10), mask=True)
-    # Dock and any other edge: a floating capsule.
+    # Dock and any other edge: a floating capsule. At the bottom it is bare glass, the dock lays "smoke" or "slab" on it.
     for prefix in ("south", "west", "east", ""):
-        s.frame(prefix, R_DOCK, min(1, fill), (6, 8, 6, 8), cls="Smoke" if fill < 1 else "Background", rim=(.60, .22), mask=True)
+        s.frame(prefix, R_DOCK, 1 if solid else .02 if prefix == "south" else .30, (6, 8, 6, 8), cls="Background" if solid else "Smoke", rim=(.60, .22), mask=True)
+    s.frame("smoke", R_DOCK, 1, None, cls="Smoke")
+    s.frame("slab", R_DOCK, 1, None, cls="Background", rim=(.30, .12))
     for side in ("top", "right", "bottom", "left"):
         s.hint(f"floating-hint-{side}-margin", 8, 8)
         s.hint(f"thick-hint-{side}-margin", 4, 4)
@@ -295,21 +297,21 @@ def tabbar():
     s.save("widgets/tabbar.svg")
 
 
-# Glass looks offered in "Customize Hyaline": dock, popup, widget and tooltip tint, then the top bar's shade.
+# Glass looks offered in "Customize Hyaline": popup, widget and tooltip tint, then the top bar's shade. The dock has its own setting.
 # App windows get theirs from hyaline/look.sh, the titlebar from the same place.
 # The light ones are denser: dark text over somebody's dark window needs more milk than white text needs smoke.
-LOOKS = {"Hyaline": (DARK, .30, .38, .60, .55, .30),
-         "HyalineClear": (DARK, .14, .20, .42, .42, .12),
-         "HyalineTinted": (DARK, .58, .70, .82, .80, .56),
-         "HyalineLight": (LIGHT, .38, .58, .68, .74, .46),
-         "HyalineLightClear": (LIGHT, .22, .40, .52, .60, .30),
-         "HyalineLightTinted": (LIGHT, .62, .80, .86, .88, .70)}
+LOOKS = {"Hyaline": (DARK, .38, .60, .55, .30),
+         "HyalineClear": (DARK, .20, .42, .42, .12),
+         "HyalineTinted": (DARK, .70, .82, .80, .56),
+         "HyalineLight": (LIGHT, .58, .68, .74, .46),
+         "HyalineLightClear": (LIGHT, .40, .52, .60, .30),
+         "HyalineLightTinted": (LIGHT, .80, .86, .88, .70)}
 
 
-def plasma_theme(name, tokens, dock, sheet, card, tip, shade):
+def plasma_theme(name, tokens, sheet, card, tip, shade):
     Sheet.theme, Sheet.tokens = name, tokens
-    panel(dock, shade).save("widgets/panel-background.svg", "translucent/widgets/panel-background.svg")
-    panel(1).save("solid/widgets/panel-background.svg", "opaque/widgets/panel-background.svg")
+    panel(shade=shade).save("widgets/panel-background.svg", "translucent/widgets/panel-background.svg")
+    panel(solid=True).save("solid/widgets/panel-background.svg", "opaque/widgets/panel-background.svg")
     popup(sheet, R_POPUP, 12, 40).save("dialogs/background.svg", "translucent/dialogs/background.svg")
     popup(.97, R_POPUP, 12, 40).save("solid/dialogs/background.svg", "opaque/dialogs/background.svg")
     popup(card, R_POPUP, 12, 24).save("widgets/background.svg", "translucent/widgets/background.svg")

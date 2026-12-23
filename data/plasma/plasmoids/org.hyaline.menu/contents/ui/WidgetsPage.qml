@@ -11,6 +11,23 @@ ColumnLayout {
     id: page
 
     property var look
+    property string part: "" // a kind of widget: its settings come into view
+    signal found(Item group)
+    onPartChanged: seek.restart()
+    Timer { // the page has its height only after the first layout
+        id: seek
+        interval: 60
+        onTriggered: {
+            const group = page.children.find(c => c.kind === page.part && c.visible);
+            if (page.part && group) {
+                page.found(group);
+            }
+        }
+    }
+    component Settings: Group {
+        required property string kind
+        visible: page.shown.includes(kind)
+    }
     property var screens: []
     property var shown: [] // kinds of Hyaline widgets on the desktop
     property int home: 0 // the screen they are on
@@ -89,6 +106,7 @@ ColumnLayout {
                 page.screens = state.screens;
                 page.shown = page.kinds.map(k => k.kind).filter(k => state.widgets.some(w => w[0] === k));
                 page.home = state.widgets[0]?.[1] ?? page.home;
+                seek.restart();
             }
         }
     }
@@ -188,12 +206,117 @@ ColumnLayout {
     }
     Group {
         title: i18n("Style")
-        SwitchLine { title: i18n("Seconds on the clock"); on: Shared.clockSeconds; onFlipped: on => Shared.clockSeconds = on }
         SwitchLine {
             title: i18n("Glass card behind widgets")
             hint: i18n("Easier to read on a busy wallpaper")
             on: Shared.widgetCards
             onFlipped: on => Shared.widgetCards = on
+        }
+    }
+    Settings {
+        kind: "weather"
+        visible: true // the island shows it too
+        title: i18n("Weather")
+        TextLine {
+            title: i18n("City")
+            hint: Shared.weatherError
+            placeholder: i18n("City name")
+            value: Shared.city
+            onWritten: v => Shared.setCity(v)
+        }
+        Line {
+            title: i18n("Temperature")
+            Choice {
+                Layout.preferredWidth: 300
+                labels: [i18n("Automatic"), "°C", "°F"]
+                values: ["", "C", "F"]
+                value: Shared.unit
+                onPicked: v => Shared.setUnit(v)
+            }
+        }
+    }
+    Settings {
+        kind: "clock"
+        title: i18n("Clock")
+        SwitchLine { title: i18n("Seconds"); on: Shared.clockSeconds; onFlipped: on => Shared.clockSeconds = on }
+        Line {
+            title: i18n("Time format")
+            hint: i18n("Also in the bar")
+            Choice {
+                Layout.preferredWidth: 300
+                labels: [i18n("Automatic"), i18n("12-hour"), i18n("24-hour")]
+                values: ["", "12", "24"]
+                value: Shared.clockFormat
+                onPicked: v => Shared.clockFormat = v
+            }
+        }
+    }
+    Settings {
+        kind: "calendar"
+        title: i18n("Calendar")
+        Line {
+            title: i18n("Week starts on")
+            Choice {
+                Layout.preferredWidth: 380
+                labels: [i18n("Automatic"), ...[6, 0, 1].map(d => Qt.locale().standaloneDayName(d, Locale.LongFormat))]
+                values: [-1, 6, 0, 1]
+                value: Shared.weekStart
+                onPicked: v => Shared.weekStart = v
+            }
+        }
+        SwitchLine { title: i18n("Public holidays"); on: Shared.holidays; onFlipped: on => Shared.holidays = on }
+    }
+    Settings {
+        kind: "monitor"
+        title: i18n("System monitor")
+        SwitchLine { title: i18n("Temperatures"); on: Shared.monitorHeat; onFlipped: on => Shared.monitorHeat = on }
+    }
+    Settings {
+        kind: "commits"
+        title: i18n("Commit history")
+        Line {
+            title: i18n("Count")
+            hint: Shared.commitSource === "github" ? i18n("The days of your GitHub profile") : i18n("Your commits in the project folders")
+            Choice {
+                Layout.preferredWidth: 300
+                labels: [i18n("This computer"), "GitHub"]
+                values: ["local", "github"]
+                value: Shared.commitSource
+                onPicked: v => Shared.commitSource = v
+            }
+        }
+        TextLine {
+            visible: Shared.commitSource === "github"
+            title: i18n("GitHub name")
+            hint: i18n("Empty: the account of the gh command, private work included")
+            placeholder: i18n("From gh")
+            value: Shared.githubName
+            onWritten: v => Shared.githubName = v
+        }
+    }
+    Settings {
+        kind: "dev"
+        visible: page.shown.includes("dev") || page.shown.includes("commits")
+        title: i18n("Projects")
+        TextLine {
+            title: i18n("Folders")
+            hint: i18n("Where your git projects are, separated by commas")
+            placeholder: "~/projects, ~/code…"
+            value: Shared.projectFolders
+            onWritten: v => Shared.projectFolders = v
+        }
+    }
+    Settings {
+        kind: "photos"
+        title: i18n("Photos")
+        SliderLine {
+            title: i18n("Next picture after")
+            hint: i18n("Point at the picture to choose its folder")
+            glyph: "photo"
+            from: 1; to: 60; step: 1
+            amount: Shared.photoMinutes
+            reading: i18np("1 minute", "%1 minutes", Math.round(amount))
+            onChosen: v => Shared.photoMinutes = Math.round(v)
         }
     }
 }

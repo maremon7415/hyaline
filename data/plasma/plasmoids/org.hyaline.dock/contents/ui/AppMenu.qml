@@ -42,7 +42,8 @@ GlassMenu {
             windows.length === 0 ? [] : [
                 { text: get(roles.IsMinimized) ? i18n("Restore") : i18n("Minimize"), glyph: "down", enabled: get(roles.IsMinimizable) === true, act: () => tasks.requestToggleMinimized(at) },
                 { text: grouped ? i18n("Close All Windows") : i18n("Close"), glyph: "close", danger: true, enabled: get(roles.IsClosable) === true, act: () => tasks.requestClose(at) }
-            ]
+            ],
+            Shared.customizer ? [{ text: i18n("Customize Dock…"), glyph: "palette", act: () => Shared.customizer.customize("DockPage.qml") }] : []
         ].map(p => p.filter(i => i)).filter(p => p.length > 0);
         return parts.reduce((all, p) => all.length > 0 ? [...all, { separator: true }, ...p] : p, []);
     }

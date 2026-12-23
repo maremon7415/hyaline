@@ -25,6 +25,11 @@ PlasmoidItem {
             appName = ""; // closed, and the rest is minimized
         } // otherwise a panel popup took focus: keep naming the app behind it
     }
+    // Also called by the right-click menus of the widgets: `part` is the kind of widget to show.
+    function customize(page, part) {
+        window.active = true;
+        window.item.open(page ?? "", part ?? "");
+    }
     function run(command) {
         shell.connectSource(command);
     }
@@ -39,6 +44,9 @@ PlasmoidItem {
     }
 
     preferredRepresentation: compactRepresentation
+    Plasmoid.contextualActions: [CustomizeAction { page: "AppearancePage.qml" }]
+    Component.onCompleted: Shared.customizer = root
+    Component.onDestruction: if (Shared.customizer === root) Shared.customizer = null
     toolTipMainText: ""
     toolTipSubText: ""
 
@@ -60,7 +68,7 @@ PlasmoidItem {
     }
 
     Loader {
-        id: customize
+        id: window
         active: false // built on first use, then kept
         sourceComponent: Customize {}
     }
@@ -102,7 +110,7 @@ PlasmoidItem {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, 200)
                 visible: text.length > 0
-                text: customize.item?.active ? i18n("Customize Hyaline") : root.appName // Plasma would call it "Plasma"
+                text: window.item?.active ? i18n("Customize Hyaline") : root.appName // Plasma would call it "Plasma"
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.weight: Font.Bold
@@ -171,7 +179,7 @@ PlasmoidItem {
 
         Entry { glyph: "monitor"; text: i18n("About This Computer"); onClicked: KCM.KCMLauncher.openSystemSettings("kcm_about-distro") }
         Line {}
-        Entry { glyph: "palette"; text: i18n("Customize Hyaline…"); onClicked: { customize.active = true; customize.item.open(); } }
+        Entry { glyph: "palette"; text: i18n("Customize Hyaline…"); onClicked: root.customize() }
         Entry { glyph: "settings"; text: i18n("System Settings…"); onClicked: root.run("kstart --application systemsettings >/dev/null 2>&1") }
         Entry { glyph: "bag"; text: i18n("Software…"); onClicked: root.run("kstart --application org.kde.discover >/dev/null 2>&1") }
         Entry { glyph: "search"; text: i18n("Search…"); shortcut: "Alt+Space"; onClicked: root.run("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display") }

@@ -4,6 +4,7 @@ import QtCore
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.layershell as LayerShell
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
@@ -26,14 +27,14 @@ PlasmoidItem {
     // Shrinks when the row would not fit the screen.
     readonly property int iconSize: {
         const wanted = Math.round(height * 0.75);
-        const fits = Screen.width * 0.94 / (tasks.count + 3) / 1.24;
+        const fits = Screen.width * 0.94 / (tasks.count + 3) / (1.02 + Shared.dockGap);
         return Math.max(16, Math.min(wanted, fits));
     }
     readonly property int ground: Math.round((height + iconSize) / 2) - 2
     readonly property var geo: ({
         apps: tasks.count, icon: iconSize, line: 1, launcher: Shared.dockApps, stack: Shared.dockStack, trash: Shared.dockTrash,
         // a wave larger than usual needs wider gaps to take its room from
-        gap: Math.round(iconSize * (0.22 + Math.max(0, Shared.dockZoom - 1.6) * 0.33)),
+        gap: Math.round(iconSize * (Shared.dockGap + Math.max(0, Shared.dockZoom - 1.6) * 0.33)),
         peak: Shared.dockZoom, tight: 0, spill: 6
     })
     readonly property var home: Wave.rest(geo)
@@ -123,7 +124,11 @@ PlasmoidItem {
             if (modifiers & Qt.ShiftModifier) {
                 newInstance(slot);
             } else if (get(task, roles.IsActive)) {
-                tasks.requestToggleMinimized(task);
+                if (Shared.dockClick === "minimize") {
+                    tasks.requestToggleMinimized(task);
+                } else if (Shared.dockClick === "next") {
+                    cycle(slot, 1);
+                }
             } else {
                 if (get(task, roles.IsLauncher)) {
                     hop(slot);
@@ -225,6 +230,14 @@ PlasmoidItem {
         }
     }
 
+    function adopt() { // hands the tint to Plasma's Panel.qml, as kit/BarShape.qml does for the bar
+        let found = parent;
+        while (found && found.floatingTranslucentItemOffset === undefined) {
+            found = found.parent;
+        }
+        tint.parent = found?.containment?.parent ?? null;
+    }
+
     // Panels are placed by the compositor, so ask where the row is each time it matters.
     function place() {
         const at = resting.mapToGlobal(0, 0);
@@ -244,6 +257,7 @@ PlasmoidItem {
     toolTipMainText: ""
     toolTipSubText: ""
     Plasmoid.constraintHints: Plasmoid.CanFillArea
+    Plasmoid.contextualActions: [CustomizeAction { page: "DockPage.qml" }]
     // Never AcceptingInputStatus: Plasma then gives the first icon keyboard focus, which can close the launcher and leaves the wave standing.
     Plasmoid.status: tasks.anyTaskDemandsAttention || Shared.dockWanted || sheetOpen || previewing ? PlasmaCore.Types.NeedsAttentionStatus : PlasmaCore.Types.PassiveStatus
     activationTogglesExpanded: false // the Meta key opens the launcher below
@@ -269,7 +283,10 @@ PlasmoidItem {
         }
     }
     onHomeChanged: settle.restart()
-    Component.onCompleted: Shared.docks = Shared.docks.concat(dock)
+    Component.onCompleted: {
+        Shared.docks = Shared.docks.concat(dock);
+        Qt.callLater(adopt); // the panel view adopts its containment after the applets exist
+    }
     Component.onDestruction: Shared.docks = Shared.docks.filter(d => d !== dock)
     onShownChanged: if (shown) present = true
 
@@ -371,6 +388,8 @@ PlasmoidItem {
         activity: activities.currentActivity
         virtualDesktop: desktops.currentDesktop
         filterByActivity: true
+        filterByVirtualDesktop: Shared.dockFrom !== "all"
+        filterByScreen: Shared.dockFrom === "screen"
         groupMode: TaskManager.TasksModel.GroupApplications
         sortMode: TaskManager.TasksModel.SortManual
         hideActivatedLaunchers: true
@@ -525,6 +544,23 @@ PlasmoidItem {
                 event.accept(Qt.CopyAction);
             }
         }
+    }
+
+    // The panel's own background is bare glass: blur and a lit rim. How dense it looks is laid on top, behind the icons.
+    KSvg.FrameSvgItem {
+        id: tint
+        anchors.fill: parent
+        z: -1
+        visible: Shared.dockFill > 0
+        opacity: usedPrefix ? Math.min(1, Shared.dockFill) : 0 // another Plasma theme brings its own panel
+        imagePath: "widgets/panel-background"
+        prefix: [Shared.dockFill < 1 ? "smoke" : "slab"]
+    }
+    Binding {
+        target: Plasmoid.containment
+        property: "backgroundHints"
+        value: PlasmaCore.Types.NoBackground
+        when: Shared.dockFill < 0
     }
 
     // A panel window is only as tall as the panel, so the wave is drawn in a second one on top of it.

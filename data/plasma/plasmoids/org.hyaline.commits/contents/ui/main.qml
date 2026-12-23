@@ -12,6 +12,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: (Shared.widgetCards ? PlasmaCore.Types.DefaultBackground : PlasmaCore.Types.ShadowBackground) | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [CustomizeAction { part: "commits" }]
 
     fullRepresentation: Item {
         id: card
@@ -20,11 +21,15 @@ PlasmoidItem {
         readonly property int weeks: 26
         readonly property real pitch: Math.min(width / weeks, (height - 30) / 7)
         property string day // also counts when midnight passes and no commit was made
+        readonly property bool github: Shared.commitSource === "github"
+        readonly property var count: {
+            const list = {};
+            history.lines.forEach(l => list[l[1]] = Number(l[2]));
+            return list;
+        }
         // One entry a day, Monday first, ending with this week.
         readonly property var days: {
             card.day;
-            const count = {};
-            history.lines.forEach(l => count[l[1]] = Number(l[2]));
             const today = new Date();
             const list = [];
             const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 - (weeks - 1) * 7);
@@ -39,9 +44,12 @@ PlasmoidItem {
         }
         readonly property int most: Math.max(1, ...days.map(d => d.commits).sort((a, b) => a - b).slice(0, -3)) // a few wild days must not dim the rest
         readonly property int streak: {
-            let n = 0;
-            for (let i = days.length - 1; i >= 0 && (days[i].commits > 0 || i === days.length - 1); --i) { // today may still be empty
-                n += days[i].commits > 0 ? 1 : 0;
+            card.day;
+            const day = new Date();
+            const on = () => count[Qt.formatDate(day, "yyyy-MM-dd")] > 0;
+            let n = on() ? 1 : 0; // today may still be empty
+            for (day.setDate(day.getDate() - 1); on(); day.setDate(day.getDate() - 1)) {
+                n++;
             }
             return n;
         }
@@ -56,7 +64,8 @@ PlasmoidItem {
 
         Shell {
             id: history
-            mode: "commits"
+            mode: card.github ? "github" : "commits"
+            args: !card.github ? Shared.folders : Shared.githubName ? [Shared.githubName] : []
             every: 1800000
             wanted: root.visible
             onNewData: card.day = new Date().toDateString()
@@ -67,13 +76,19 @@ PlasmoidItem {
             height: 26
             font.family: card.mono
             font.pixelSize: 14
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 10
+            verticalAlignment: Text.AlignVCenter
             font.weight: Font.Bold
             textFormat: Text.PlainText
             elide: Text.ElideRight
             text: {
+                if (history.failure && history.lines.length === 0) {
+                    return history.failure === 3 ? i18n("Type your GitHub name in Customize") : i18n("GitHub does not answer");
+                }
                 const shown = card.pointed ?? card.days[card.days.length - 1];
                 const when = card.pointed ? card.pointed.day.toLocaleDateString(Qt.locale(), "ddd d MMM") : i18n("today");
-                return i18np("%2: 1 commit", "%2: %1 commits", shown.commits, when) + (card.pointed ? "" : "  ·  " + i18np("1 day streak", "%1 day streak", card.streak));
+                return (card.github ? i18np("%2: 1 contribution", "%2: %1 contributions", shown.commits, when) : i18np("%2: 1 commit", "%2: %1 commits", shown.commits, when)) + (card.pointed ? "" : "  ·  " + i18np("1 day streak", "%1 day streak", card.streak));
             }
         }
         Repeater {
