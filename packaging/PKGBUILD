@@ -1,6 +1,6 @@
 # The engine and the titlebar are compiled by "hyaline install", for the KWin of that moment, so the build tools are runtime dependencies.
 pkgname=hyaline
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Liquid-glass desktop for KDE Plasma: top bar, control island, dock, titlebars and widgets"
 arch=(any)
