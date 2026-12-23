@@ -104,11 +104,19 @@ PlasmoidItem {
         interval: 1800
         onTriggered: root.level = null
     }
-    // Asked for each time, because the popup has to come back when this widget is taken off the bar.
+    // Asked for each time, because the popup has to come back when the last island is taken off the bar.
     readonly property bool levels: Shared.pillLevels
     onLevelsChanged: Shared.changeLook("levels " + levels)
-    Component.onCompleted: Shared.changeLook("levels " + levels)
-    Component.onDestruction: Shared.changeLook("levels false")
+    Component.onCompleted: {
+        Shared.islands += 1;
+        Shared.changeLook("levels " + levels);
+    }
+    Component.onDestruction: {
+        Shared.islands -= 1;
+        if (Shared.islands === 0) {
+            Shared.changeLook("levels false");
+        }
+    }
 
     function ago(date) {
         const minutes = Math.floor((now - date) / 60000);

@@ -46,7 +46,7 @@ PlasmoidItem {
     property real pointer: 0
     readonly property bool dragging: dragSlot >= 0
     readonly property bool pointed: mouse.containsMouse || dragging || drop.containsDrag
-    readonly property bool engaged: !menu && !sheetOpen && (pointed || focusSlot >= 0)
+    readonly property bool engaged: !menu && (!sheetOpen || drop.containsDrag) && (pointed || focusSlot >= 0) // a file may be dragged here out of a sheet
     property real strength: engaged && live ? 1 : 0
     readonly property real source: pointed || focusSlot < 0 ? Wave.source(geo, home, pointer, strength) : home.c[focusSlot]
     readonly property var wave: Wave.layout(geo, home, source, strength)
@@ -269,8 +269,8 @@ PlasmoidItem {
         }
     }
     onHomeChanged: settle.restart()
-    onPanelChanged: Shared.dockPanel = panel // Customize Hyaline sets size and hiding on the panel itself
-    Component.onDestruction: Shared.dockPanel = null
+    Component.onCompleted: Shared.docks = Shared.docks.concat(dock)
+    Component.onDestruction: Shared.docks = Shared.docks.filter(d => d !== dock)
     onShownChanged: if (shown) present = true
 
     Connections {
@@ -324,6 +324,7 @@ PlasmoidItem {
         }
     }
     NumberKeys {
+        owner: dock
         onPressed: slot => {
             if (slot < geo.apps && Shared.dockPanel === dock.panel) { // one dock answers when there are several
                 // again and again: through all windows of the app

@@ -63,22 +63,28 @@ corner_list() { # by effect. KWin's own default is the overview in the top left 
     windows) kreadconfig6 --file kwinrc --group Effect-windowview --key BorderActivateAll --default '' ;;
     esac
 }
+corner_rest() { # the lists that only System Settings fills: "group key numbers"
+    [ ! -f "$config/kwinrc" ] || awk -F= '/^\[/ { group = substr($0, 2, length($0) - 2) }
+        group " " $1 ~ /^(Effect-overview GridBorderActivate|Effect-windowview BorderActivate(Class)?|TabBox Border(Alternative)?Activate)$/ { print group, $1, $2 }' "$config/kwinrc"
+}
 read_corners() {
-    local overview windows entry name key number
-    overview=,$(corner_list overview), windows=,$(corner_list windows),
+    local overview windows entry name key number rest
+    overview=,$(corner_list overview), windows=,$(corner_list windows), rest=$(corner_rest | sed 's/.* \(.*\)/,\1,/')
     for entry in $corners; do
         IFS=: read -r name key number <<<"$entry"
         case $overview in *,"$number",*) printf '%s\toverview\n' "$name"; continue ;; esac
         case $windows in *,"$number",*) printf '%s\twindows\n' "$name"; continue ;; esac
+        case $rest in *,"$number",*) printf '%s\tother\n' "$name"; continue ;; esac
         case $(kreadconfig6 --file kwinrc --group ElectricBorders --key "$key" --default None) in
         ShowDesktop) printf '%s\tdesktop\n' "$name" ;;
         LockScreen) printf '%s\tlock\n' "$name" ;;
-        *) printf '%s\tnone\n' "$name" ;;
+        None | '') printf '%s\tnone\n' "$name" ;;
+        *) printf '%s\tother\n' "$name" ;;
         esac
     done
 }
 set_corner() {
-    local entry name key number effect list
+    local entry name key number effect list group option
     for entry in $corners; do
         IFS=: read -r name key number <<<"$entry"
         [ "$name" = "$1" ] || continue
@@ -90,6 +96,9 @@ set_corner() {
             windows) put kwinrc Effect-windowview BorderActivateAll "$list" ;;
             esac
         done
+        while read -r group option list; do # one push does one thing
+            case ,$list, in *,"$number",*) put kwinrc "$group" "$option" "$(tr , '\n' <<<"$list" | { grep -vx "$number" || true; } | paste -sd,)" ;; esac
+        done < <(corner_rest)
         case $2 in desktop) list=ShowDesktop ;; lock) list=LockScreen ;; *) list=None ;; esac
         put kwinrc ElectricBorders "$key" "$list"
     done

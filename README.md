@@ -188,7 +188,7 @@ Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh 
 Hyaline has no telemetry and no account.
 
 - **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
-- **Web search** in the launcher opens [duckduckgo.com](https://duckduckgo.com) in your browser with the words you typed, and only when you choose that row. *Customize Hyaline*, page Dock, turns it off.
+- **Web search** in the launcher opens [duckduckgo.com](https://duckduckgo.com) in your browser with the words you typed, when you choose that row or press Return and nothing else matches. Nothing is sent while you type. *Customize Hyaline*, page Dock, turns it off.
 - **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
 
 `install.sh` downloads the engine source from GitHub, at one fixed commit.
@@ -219,7 +219,7 @@ If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize H
 
 - GTK apps follow the colours but stay solid, because GTK cannot blur what is behind a window. Flatpak apps may not see the theme.
 - Electron apps such as VS Code draw their own window and stay as they are.
-- The lock screen and the logout screen keep Plasma's layout. Only their colours, icons and wallpaper change. So does the volume popup, which only appears over fullscreen apps now.
+- The lock screen and the logout screen keep Plasma's layout. Only their colours, icons and wallpaper change. So does the volume popup, which now only appears when a fullscreen app covers the bar.
 - System Settings and Discover stay solid inside, because their pages paint an opaque background.
 - Desktop widgets have a glass look but no live blur behind them.
 - The numbers on dock icons count unread notifications. A count that an app keeps only for itself is not shown.

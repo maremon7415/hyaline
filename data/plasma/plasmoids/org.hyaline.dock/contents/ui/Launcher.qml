@@ -123,7 +123,12 @@ PlasmaCore.AppletPopup {
     margin: Kirigami.Units.largeSpacing
     animated: true
     hideOnWindowDeactivate: true
-    onVisibleChanged: if (!visible) dock.launcherOpen = false
+    onVisibleChanged: {
+        if (!visible) {
+            dock.launcherOpen = false;
+            pending = false; // closed before the results came: nothing may open any more
+        }
+    }
 
     Kicker.RootModel {
         id: root
@@ -181,11 +186,15 @@ PlasmaCore.AppletPopup {
             }
             launcher.asked = "";
             const home = decodeURIComponent(StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", ""));
+            const onWeb = launcher.web.length > 0 && launcher.extraRow === launcher.extras.length - 1;
             launcher.files = data.stdout.split("\n").filter(Boolean).map(line => {
                 const [icon, path] = line.split("\t");
                 const cut = path.lastIndexOf("/");
                 return { icon: icon, path: path, name: path.slice(cut + 1), hint: path.slice(0, cut).replace(home, "~") };
             });
+            if (onWeb) { // the files go in before that row, so the choice moves along
+                launcher.extraRow = launcher.extras.length - 1;
+            }
             if (launcher.pending) {
                 launcher.launchFirst();
             }

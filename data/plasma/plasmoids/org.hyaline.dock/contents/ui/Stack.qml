@@ -35,7 +35,7 @@ PlasmaCore.AppletPopup {
         }
     }
     function menuFor(item) {
-        fileMenu.createObject(stack, { visualParent: item, url: item.url, row: item.index }).openRelative();
+        fileMenu.createObject(stack, { visualParent: item, url: item.url }).openRelative();
     }
 
     popupDirection: Qt.TopEdge
@@ -47,7 +47,7 @@ PlasmaCore.AppletPopup {
     Folder.FolderModel {
         id: files
         url: stack.dock.stackFolder
-        sortMode: 3 // when it was changed
+        sortMode: 2 // KDirModel's column for the time of the last change
         sortDesc: true
         sortDirsFirst: false
         previews: true
@@ -68,13 +68,12 @@ PlasmaCore.AppletPopup {
         PlasmaExtras.Menu {
             id: menu
             required property url url
-            required property int row
             placement: PlasmaExtras.Menu.BottomPosedLeftAlignedPopup
             onStatusChanged: if (status === PlasmaExtras.Menu.Closed) destroy()
             PlasmaExtras.MenuItem {
                 text: i18n("Open")
                 icon: "document-open"
-                onClicked: stack.run(menu.row)
+                onClicked: stack.run(menu.visualParent?.index ?? -1) // files may have come or gone meanwhile
             }
             PlasmaExtras.MenuItem {
                 text: i18n("Show in Folder")

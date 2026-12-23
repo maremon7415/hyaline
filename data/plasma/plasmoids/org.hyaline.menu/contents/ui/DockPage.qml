@@ -106,7 +106,7 @@ ColumnLayout {
         title: i18n("App launcher")
         SwitchLine {
             title: i18n("Web search")
-            hint: i18n("The last result opens DuckDuckGo. Nothing is sent before you choose it")
+            hint: i18n("The last result opens DuckDuckGo. Nothing is sent while you type")
             on: Shared.webSearch
             onFlipped: on => Shared.webSearch = on
         }

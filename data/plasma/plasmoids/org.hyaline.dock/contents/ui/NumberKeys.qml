@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import org.kde.plasma.workspace.dbus as DBus
+import "../../../../../hyaline/kit"
 
 // Meta+1 to Meta+9 for the first nine apps. Plasma's own task bar brings these shortcuts and leaves them without an owner
 // when it goes, so they are taken over under the same names: keys changed in System Settings stay changed.
 DBus.SignalWatcher {
     id: keys
 
+    required property var owner
     signal pressed(int slot)
 
     readonly property string prefix: "activate task manager entry "
@@ -36,5 +38,9 @@ DBus.SignalWatcher {
         ask("setShortcut", "(asaiu)", [id, [key], 8]); // the default
         ask("setShortcut", "(asaiu)", [id, [key], 2]); // in use from now on; a key that was saved before wins over this one
     })
-    Component.onDestruction: each(id => ask("setInactive", "(as)", [id]))
+    Component.onDestruction: {
+        if (!Shared.docks.some(d => d !== owner)) { // unless another dock still needs them
+            each(id => ask("setInactive", "(as)", [id]));
+        }
+    }
 }

@@ -35,7 +35,9 @@ Item {
     property alias focusQuiet: look.focusQuiet
     property alias webSearch: look.webSearch
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
-    property var dockPanel: null // the dock's window, set by the dock
+    property var docks: [] // every dock and island adds itself: there can be one on each screen
+    property int islands: 0
+    readonly property var dockPanel: docks.find(d => d.panel)?.panel ?? null // Customize Hyaline sets size and hiding on it
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
     function resetLook() {

@@ -35,9 +35,15 @@ function release(w) {
 
 effect.animationEnded.connect(release);
 
+// KWin puts a fullscreen window over the panels while it is active, or while the active window is on another screen.
+function barCovered() {
+    const active = effects.activeWindow;
+    return Boolean(active) && effects.stackingOrder.some(w => w.fullScreen && w.onCurrentDesktop && !w.minimized && (w === active || w.screen !== active.screen));
+}
+
 effects.windowAdded.connect(w => {
-    // Over a fullscreen window the bar with the island is out of sight, so there the popup stays.
-    if (hideLevels && w.onScreenDisplay && w.windowClass.startsWith("plasmashell") && !effects.activeWindow?.fullScreen) {
+    // Where the bar with the island may be out of sight the popup stays.
+    if (hideLevels && w.onScreenDisplay && w.windowClass.startsWith("plasmashell") && !barCovered()) {
         set({ window: w, duration: 1, type: Effect.Opacity, from: 0, to: 0 });
         return;
     }

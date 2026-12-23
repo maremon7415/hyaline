@@ -73,8 +73,9 @@ ColumnLayout {
                 hint: index === 0 ? i18n("When the pointer is pushed into it") : ""
                 Choice {
                     Layout.preferredWidth: 400
-                    labels: [i18n("Nothing"), i18n("Overview"), i18n("Windows"), i18n("Desktop"), i18n("Lock")]
-                    values: ["none", "overview", "windows", "desktop", "lock"]
+                    // "Other" is something only System Settings offers; it goes away with another choice.
+                    labels: [i18n("Nothing"), i18n("Overview"), i18n("Windows"), i18n("Desktop"), i18n("Lock")].concat(value === "other" ? [i18n("Other")] : [])
+                    values: ["none", "overview", "windows", "desktop", "lock"].concat(value === "other" ? ["other"] : [])
                     value: page.now[line.modelData.corner] ?? "none"
                     onPicked: v => page.look.set({ [line.modelData.corner]: v })
                 }
