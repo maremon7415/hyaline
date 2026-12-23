@@ -321,7 +321,7 @@ def plasma_theme(name, tokens, dock, sheet, card, tip, shade):
     tabbar()
     write(f"plasma/desktoptheme/{name}/metadata.json", json.dumps({
         "KPlugin": {"Id": name, "Name": re.sub(r"(?<!^)(?=[A-Z])", " ", name), "Description": "Liquid glass panels and popups",
-                    "License": "GPL-3.0-or-later", "Version": "0.1.0", "Category": ""},
+                    "License": "GPL-3.0-or-later", "Version": "0.2.0", "Category": ""},
         "X-Plasma-API": "5.0"}, indent=4) + "\n")
     write(f"plasma/desktoptheme/{name}/plasmarc",
           "[AdaptiveTransparency]\nenabled=false\n\n[BlurBehindEffect]\nenabled=true\n\n[ContrastEffect]\nenabled=false\n")

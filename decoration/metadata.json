@@ -4,7 +4,7 @@
         "Name": "Hyaline",
         "Description": "Glass titlebar with traffic-light buttons",
         "License": "GPL-3.0-or-later",
-        "Version": "0.1.0"
+        "Version": "0.2.0"
     },
     "org.kde.kdecoration3": {
         "blur": true,

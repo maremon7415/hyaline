@@ -30,7 +30,7 @@ cd hyaline
 
 Then log out and back in. To go back: `./uninstall.sh`.
 
-> Hyaline 0.1 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/hyaline/issues) what breaks on yours.
+> Hyaline 0.2 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/hyaline/issues) what breaks on yours.
 
 ## What you get
 
