@@ -17,39 +17,45 @@ layout(std140, binding = 0) uniform buf {
 
 const float PAD = 2.0;
 
-float box(vec2 p, float r) {
-    vec2 q = abs(p - size * 0.5) - (size * 0.5 - PAD) + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+const vec3 SUN = normalize(vec3(-0.35, -0.85, 0.62));
+
+float shine(float x) { // x to the 14th, without the logarithm that pow() needs
+    float x2 = x * x;
+    float x4 = x2 * x2;
+    return x4 * x4 * x4 * x2;
 }
 
 void main() {
     vec2 p = qt_TexCoord0 * size;
     float r = min(radius, min(size.x, size.y) * 0.5 - PAD);
 
-    // ring wave: height and slope along the direction away from the touch
-    vec2 away = p - touch;
-    float d = max(length(away), 0.001);
-    float reach = length(size) * 1.05;
-    float x = (d - wave * reach) / 9.0;
-    float fade = (1.0 - wave) * (1.0 - wave) * step(0.0001, wave);
-    float env = exp(-x * x * 0.55) * fade;
-    float height = cos(x * 2.4) * env;
-    vec2 slope = away / d * (-sin(x * 2.4) * 2.4 - x * 1.1 * cos(x * 2.4)) * env;
+    // ring wave: height and slope along the direction away from the touch. Still water, which is nearly always, skips it.
+    float height = 0.0;
+    vec2 slope = vec2(0.0);
+    if (wave < 1.0) {
+        vec2 away = p - touch;
+        float d = max(length(away), 0.001);
+        float x = (d - wave * length(size) * 1.05) / 9.0;
+        float env = exp(-x * x * 0.55) * (1.0 - wave) * (1.0 - wave) * step(0.0001, wave);
+        float crest = cos(x * 2.4);
+        height = crest * env;
+        slope = away / d * (-sin(x * 2.4) * 2.4 - x * 1.1 * crest) * env;
+    }
 
-    float sd = box(p, r) + height * 1.3;
+    // distance to the edge of the rounded box, and the direction in which it grows
+    vec2 c = p - size * 0.5;
+    vec2 q = abs(c) - (size * 0.5 - PAD) + r;
+    vec2 corner = max(q, 0.0);
+    float bend = length(corner);
+    float sd = bend + min(max(q.x, q.y), 0.0) - r + height * 1.3;
     float shape = clamp(0.5 - sd, 0.0, 1.0);
-    vec2 e = vec2(0.75, 0.0);
-    vec2 grad = vec2(box(p + e.xy, r) - box(p - e.xy, r), box(p + e.yx, r) - box(p - e.yx, r)) / 1.5;
+    vec2 grad = sign(c) * (bend > 0.0 ? corner / bend : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
 
     // curved only near the edge, flat in the middle
-    float rim = exp(sd / 3.2);
-    float bowl = exp(sd / 11.0);
-    vec2 n = grad * rim + slope * 0.42;
+    vec2 n = grad * exp(sd / 3.2) + slope * 0.42;
     vec3 normal = normalize(vec3(n, 0.75));
-    float spec = pow(max(dot(normal, normalize(vec3(-0.35, -0.85, 0.62))), 0.0), 14.0);
-    float base = pow(normalize(vec3(-0.35, -0.85, 0.62)).z, 14.0);
-    spec = max(spec - base, 0.0);
-    float gather = bowl * smoothstep(0.35, 1.0, qt_TexCoord0.y) * 0.26;
+    float spec = max(shine(max(dot(normal, SUN), 0.0)) - shine(SUN.z), 0.0);
+    float gather = exp(sd / 11.0) * smoothstep(0.35, 1.0, qt_TexCoord0.y) * 0.26;
     float light = (spec * 0.62 + gather + height * 0.10) * strength;
 
     float a = clamp(tint.a + max(light, 0.0) * (1.0 - tint.a), 0.0, 1.0);

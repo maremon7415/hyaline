@@ -8,72 +8,123 @@
 //   tight  how far the gaps may close to make room for the wave
 //   spill  how far the row may grow into the padding at either end
 //   launcher, trash  false leaves the icon out: its place stays in the lists, with no width and no gap
-function places(g) {
-    const w = Array(g.apps + 1).fill(g.icon);
-    w.push(g.trash === false ? 0 : g.line, g.trash === false ? 0 : g.icon);
-    if (g.launcher === false) {
-        w[0] = 0;
+//
+// The pointer asks for a new wave on every frame, and finding its centre takes 14 tries. So the maths runs over these two
+// lists, one entry per place, instead of making new ones: only the answer that QML keeps is a new object.
+const widths = [];
+const lifts = [];
+
+function measure(g) {
+    const n = g.apps + 3;
+    for (let i = 0; i < n; ++i) {
+        widths[i] = g.icon;
     }
-    return w;
+    if (g.launcher === false) {
+        widths[0] = 0;
+    }
+    if (g.trash === false) {
+        widths[n - 2] = widths[n - 1] = 0;
+    } else {
+        widths[n - 2] = g.line;
+    }
+    return n;
 }
-// Centres of icons of these widths. An empty place sits on the edge of its neighbour.
-function line(widths, gap, x) {
-    let next = 0;
-    const c = widths.map(w => {
-        if (w > 0) {
-            x += next + w;
-            next = gap;
-        }
-        return x - w / 2;
-    });
-    return { c: c, end: x };
-}
-function bySlot(list) {
-    return list.slice(1).concat(list[0]);
+function slotOf(place, n) {
+    return place === 0 ? n - 1 : place - 1;
 }
 function byPlace(list) {
     return [list[list.length - 1]].concat(list.slice(0, -1));
 }
 
+// Centres of icons of these widths, by slot. An empty place sits on the edge of its neighbour.
 function rest(g) {
-    const row = line(places(g), g.gap, 0);
-    return { c: bySlot(row.c), s: row.c.map(() => 1), width: Math.max(g.icon, row.end) };
+    const n = measure(g);
+    const c = Array(n);
+    let x = 0;
+    let next = 0;
+    for (let i = 0; i < n; ++i) {
+        if (widths[i] > 0) {
+            x += next + widths[i];
+            next = g.gap;
+        }
+        c[slotOf(i, n)] = x - widths[i] / 2;
+    }
+    return { c: c, s: Array(n).fill(1), width: Math.max(g.icon, x) };
 }
 
 // The row keeps its width, so the glass never has to be laid out again: the wave takes its room from the gaps.
-function layout(g, home, at, strength) {
-    const w = places(g);
-    const from = byPlace(home.c);
+// Fills `lifts` with how much bigger each place gets, and returns how much of that room is used.
+function raise(g, home, at, strength, n) {
     const reach = 2.7 * (g.icon + g.gap);
-    const more = w.map((width, i) => {
-        const d = Math.abs(from[i] - at) / reach;
-        return w[i] <= g.line || d >= 1 ? 0 : (g.peak - 1) * 0.5 * (1 + Math.cos(Math.PI * d));
-    });
-    const need = more.reduce((sum, m, i) => sum + m * w[i], 0);
-    const room = Math.max(1, (w.filter(Boolean).length - 1) * (g.gap - g.tight) + 2 * g.spill);
+    let need = 0;
+    let seen = 0;
+    for (let i = 0; i < n; ++i) {
+        const w = widths[i];
+        const d = Math.abs(home.c[slotOf(i, n)] - at) / reach;
+        lifts[i] = w <= g.line || d >= 1 ? 0 : (g.peak - 1) * 0.5 * (1 + Math.cos(Math.PI * d));
+        need += lifts[i] * w;
+        seen += w > 0 ? 1 : 0;
+    }
+    const room = Math.max(1, (seen - 1) * (g.gap - g.tight) + 2 * g.spill);
     const k = need > 0 ? Math.min(strength, room / need) : 0;
-    const used = need * k / room;
+    for (let i = 0; i < n; ++i) {
+        lifts[i] *= k;
+    }
+    return need * k / room;
+}
+
+function layout(g, home, at, strength) {
+    const n = measure(g);
+    const used = raise(g, home, at, strength, n);
     const gap = g.gap - used * (g.gap - g.tight);
-    const s = more.map(m => 1 + m * k);
-    return { c: bySlot(line(s.map((scale, i) => w[i] * scale), gap, -used * g.spill).c), s: bySlot(s) };
+    const c = Array(n);
+    const s = Array(n);
+    let x = -used * g.spill;
+    let next = 0;
+    for (let i = 0; i < n; ++i) {
+        const slot = slotOf(i, n);
+        const w = widths[i] * (1 + lifts[i]);
+        if (w > 0) {
+            x += next + w;
+            next = gap;
+        }
+        c[slot] = x - w / 2;
+        s[slot] = 1 + lifts[i];
+    }
+    return { c: c, s: s };
 }
 
 // The point of the resting row that the wave has moved under the pointer. Centring the wave there keeps
 // the biggest icon exactly under the pointer all along the dock, ends included.
 function source(g, home, pointer, strength) {
-    const from = byPlace(home.c);
+    const n = measure(g);
     let lo = 0;
     let hi = home.width;
-    for (let n = 0; n < 14; ++n) {
+    for (let step = 0; step < 14; ++step) {
         const mid = (lo + hi) / 2;
-        const c = byPlace(layout(g, home, mid, strength).c);
-        const last = c.length - 1;
-        let i = 0;
-        while (i < last - 1 && from[i + 1] < mid) {
-            ++i;
+        const used = raise(g, home, mid, strength, n);
+        const gap = g.gap - used * (g.gap - g.tight);
+        // Walk the row only as far as the two places around `mid`.
+        let x = -used * g.spill;
+        let next = 0;
+        let before = 0; // where the last place rests, and where the wave puts it
+        let moved = 0;
+        for (let i = 0; i < n; ++i) {
+            const w = widths[i] * (1 + lifts[i]);
+            if (w > 0) {
+                x += next + w;
+                next = gap;
+            }
+            const from = home.c[slotOf(i, n)];
+            const c = x - w / 2;
+            if (i > 0 && (from >= mid || i === n - 1)) {
+                moved += (mid - before) / (from - before) * (c - moved);
+                break;
+            }
+            before = from;
+            moved = c;
         }
-        const t = (mid - from[i]) / (from[i + 1] - from[i]);
-        if (c[i] + t * (c[i + 1] - c[i]) < pointer) {
+        if (moved < pointer) {
             lo = mid;
         } else {
             hi = mid;
@@ -83,6 +134,16 @@ function source(g, home, pointer, strength) {
 }
 
 function nearest(g, home, at) {
-    const off = bySlot(places(g)).map((w, i) => w > 0 ? Math.abs(home.c[i] - at) - w / 2 : Infinity);
-    return off.indexOf(Math.min(...off));
+    const n = measure(g);
+    let best = 0;
+    let least = Infinity;
+    for (let slot = 0; slot < n; ++slot) {
+        const w = widths[(slot + 1) % n];
+        const off = w > 0 ? Math.abs(home.c[slot] - at) - w / 2 : Infinity;
+        if (off < least) {
+            least = off;
+            best = slot;
+        }
+    }
+    return best;
 }

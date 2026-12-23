@@ -13,6 +13,7 @@ Item {
     property color tint: Kirigami.Theme.highlightColor
     property int diameter: 54
     property bool calm: false // level jumps, waves only on demand: for always-visible widgets
+    property color edge: "transparent" // behind the ball and the label, where nothing else keeps them readable
 
     implicitWidth: diameter
     implicitHeight: diameter + (label ? 20 : 0)
@@ -35,6 +36,14 @@ Item {
         }
     }
 
+    Rectangle {
+        visible: orb.edge.a > 0
+        anchors.fill: ball
+        anchors.margins: 1
+        radius: width / 2
+        antialiasing: true
+        color: orb.edge
+    }
     ShaderEffect {
         id: ball
         property real level: Math.max(0, Math.min(1, orb.value / 100))
@@ -83,7 +92,9 @@ Item {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         text: orb.label
+        style: orb.edge.a > 0 ? Text.Raised : Text.Normal
+        styleColor: orb.edge
         font.pixelSize: 11
-        opacity: 0.7
+        opacity: orb.edge.a > 0 ? 0.9 : 0.7
     }
 }

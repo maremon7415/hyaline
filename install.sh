@@ -30,32 +30,41 @@ shell_running() {
 shell_running || die "plasmashell is not running. Run this from a terminal inside your Plasma session"
 
 # ---- build ----
-say "Building the glass engine and titlebar"
 [ -e "$BUILD" ] || [ ! -d "${BUILD%/*}/kaach" ] || mv "${BUILD%/*}/kaach" "$BUILD" # the old name of Hyaline
 mkdir -p "$BUILD"
-git init --quiet "$BUILD/engine"
-# By commit, so it still works if the branch upstream is rewritten.
-git -C "$BUILD/engine" cat-file -e "$ENGINE_COMMIT^{tree}" 2>/dev/null ||
-    git -C "$BUILD/engine" fetch --quiet --depth 1 "${HYALINE_ENGINE_SRC:-$ENGINE_REPO}" "$ENGINE_COMMIT" || die "could not download the glass engine"
-git -C "$BUILD/engine" checkout --quiet --force --detach "$ENGINE_COMMIT"
-git -C "$BUILD/engine" apply "$PWD/engine/bar-colour.patch"
-# A build made against another KWin must not be reused.
-rm -rf "$BUILD/engine-build" "$BUILD/decoration-build" "$BUILD/stage"
-vulkan=()
-[ -z "${VULKAN_INCLUDE_DIR:-}" ] || vulkan=(-DVulkan_INCLUDE_DIR="$VULKAN_INCLUDE_DIR")
-# Chained, because "set -e" does not stop a group that is followed by "||".
-{
-    cmake -S "$BUILD/engine" -B "$BUILD/engine-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_PLUGINDIR=/plugins "${vulkan[@]}" &&
-        cmake --build "$BUILD/engine-build" -j"$(nproc)" &&
-        DESTDIR="$BUILD/stage" cmake --install "$BUILD/engine-build" &&
-        cmake -S decoration -B "$BUILD/decoration-build" -DCMAKE_BUILD_TYPE=Release &&
-        cmake --build "$BUILD/decoration-build" -j"$(nproc)" &&
-        cmake --install "$BUILD/decoration-build" --prefix "$BUILD/stage/plugins"
-} >"$BUILD/build.log" 2>&1 || {
-    grep -m 5 -iE 'error[: ]' "$BUILD/build.log" >&2 || tail -n 15 "$BUILD/build.log" >&2
-    die "build failed, full log: $BUILD/build.log"
-}
+# The build takes a minute, so it is kept until KWin, the engine or the titlebar changes. HYALINE_REBUILD=1 builds anyway.
+# KWin's own files are part of the mark: distributions rebuild it without a new version number.
+kwin=$(command -v kwin_wayland)
+mark=$({ echo "$ENGINE_COMMIT ${VULKAN_INCLUDE_DIR:-}"; cat "$kwin" "$(ldd "$kwin" | awk '/libkwin\.so/ { print $3 }')" engine/*.patch decoration/*; } | sha256sum)
+if [ -z "${HYALINE_REBUILD:-}" ] && [ "$(cat "$BUILD/stage/mark" 2>/dev/null)" = "$mark" ]; then
+    say "The glass engine and titlebar are already built for this KWin"
+else
+    say "Building the glass engine and titlebar"
+    git init --quiet "$BUILD/engine"
+    # By commit, so it still works if the branch upstream is rewritten.
+    git -C "$BUILD/engine" cat-file -e "$ENGINE_COMMIT^{tree}" 2>/dev/null ||
+        git -C "$BUILD/engine" fetch --quiet --depth 1 "${HYALINE_ENGINE_SRC:-$ENGINE_REPO}" "$ENGINE_COMMIT" || die "could not download the glass engine"
+    git -C "$BUILD/engine" checkout --quiet --force --detach "$ENGINE_COMMIT"
+    git -C "$BUILD/engine" apply "$PWD/engine/bar-colour.patch"
+    # A build made against another KWin must not be reused.
+    rm -rf "$BUILD/engine-build" "$BUILD/decoration-build" "$BUILD/stage"
+    vulkan=()
+    [ -z "${VULKAN_INCLUDE_DIR:-}" ] || vulkan=(-DVulkan_INCLUDE_DIR="$VULKAN_INCLUDE_DIR")
+    # Chained, because "set -e" does not stop a group that is followed by "||".
+    {
+        cmake -S "$BUILD/engine" -B "$BUILD/engine-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_PLUGINDIR=/plugins "${vulkan[@]}" &&
+            cmake --build "$BUILD/engine-build" -j"$(nproc)" &&
+            DESTDIR="$BUILD/stage" cmake --install "$BUILD/engine-build" &&
+            cmake -S decoration -B "$BUILD/decoration-build" -DCMAKE_BUILD_TYPE=Release &&
+            cmake --build "$BUILD/decoration-build" -j"$(nproc)" &&
+            cmake --install "$BUILD/decoration-build" --prefix "$BUILD/stage/plugins"
+    } >"$BUILD/build.log" 2>&1 || {
+        grep -m 5 -iE 'error[: ]' "$BUILD/build.log" >&2 || tail -n 15 "$BUILD/build.log" >&2
+        die "build failed, full log: $BUILD/build.log"
+    }
+fi
 [ -f "$BUILD/stage/plugins/kwin/effects/plugins/glass.so" ] || die "the engine built without its plugin, see $BUILD/build.log"
+echo "$mark" >"$BUILD/stage/mark" # last, so a build that broke off is never reused
 
 # ---- 0.1 was called Kaach: take over its backup, layout and choices ----
 if [ -f "$DATA/kaach/manifest" ] && [ ! -e "$HYALINE" ]; then
@@ -110,16 +119,15 @@ kwin_wayland --version >"$HYALINE/built-for"
 if [ -f "$HYALINE/manifest" ]; then
     # Files an older version had and this one does not.
     while IFS= read -r f; do
-        ! grep -qxF "$f" "$HYALINE/manifest.new" || continue
         rm -f "$DATA/$f"
         (cd "$DATA" && rmdir -p "$(dirname "$f")") 2>/dev/null || true # only empty folders go
-    done <"$HYALINE/manifest"
+    done < <(comm -23 <(sort "$HYALINE/manifest") "$HYALINE/manifest.new")
 fi
 mv "$HYALINE/manifest.new" "$HYALINE/manifest" # before copying, so an interrupted copy can be uninstalled
-while IFS= read -r f; do
-    [ "$f" != ./konsole/Hyaline.profile ] || [ ! -e "$DATA/$f" ] || continue # Konsole saves the user's font and size in it
-    install -D -m 644 "data/$f" "$DATA/$f"
-done <"$HYALINE/manifest"
+keep=
+[ ! -e "$DATA/konsole/Hyaline.profile" ] || keep=./konsole/Hyaline.profile # Konsole saves the user's font and size in it
+# -L: some pointers are links to others. New files instead of overwritten ones, because running apps have the old ones open.
+(cd data && grep -vxF "$keep" "$HYALINE/manifest" | tr '\n' '\0' | xargs -0 cp -L --parents --remove-destination --no-preserve=mode -t "$DATA")
 # One app icon pack is enough. Apps like Discover list every file of every inherited theme and freeze on several.
 for theme in Hyaline:-dark:-Dark:breeze-dark HyalineLight:-light:-Light:breeze; do
     IFS=: read -r theme low high breeze <<<"$theme"

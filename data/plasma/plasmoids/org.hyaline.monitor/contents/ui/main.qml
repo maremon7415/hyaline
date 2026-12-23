@@ -27,6 +27,7 @@ PlasmoidItem {
             diameter: Math.max(36, Math.min((card.width - 24) / 3, card.height - (heat.visible ? heat.height + card.spacing : 0) - 22))
             tint: value >= 90 ? "#ff6961" : hue
             calm: true
+            edge: live.edge
         }
 
         Layout.minimumWidth: 160
@@ -44,13 +45,25 @@ PlasmoidItem {
             updateRateLimit: number > 0 ? 3000 : 0
         }
 
-        RowLayout {
+        // The numbers are drawn outside the widget, so a new reading does not redraw its shadow.
+        Item {
+            id: place
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 12
-            Gauge { label: i18n("CPU"); source: Stats.cpu; hue: "#4aa8ff" }
-            Gauge { label: i18n("Memory"); source: Stats.ram; hue: "#a685ff" }
-            Gauge { label: i18n("Disk"); source: Stats.disk; hue: "#3ecfa0" }
+        }
+        Live {
+            id: live
+            applet: root
+            RowLayout {
+                x: place.x
+                y: place.y
+                width: place.width
+                height: place.height
+                spacing: 12
+                Gauge { label: i18n("CPU"); source: Stats.cpu; hue: "#4aa8ff" }
+                Gauge { label: i18n("Memory"); source: Stats.ram; hue: "#a685ff" }
+                Gauge { label: i18n("Disk"); source: Stats.disk; hue: "#3ecfa0" }
+            }
         }
         PC.Label {
             id: heat

@@ -38,29 +38,6 @@ PlasmoidItem {
 
         Shade { applet: root }
 
-        // One tick a second around the dial. Only the tick that lights up repaints.
-        Repeater {
-            model: Shared.clockSeconds ? 60 : 0
-            Item {
-                id: second
-                required property int index
-                x: orb.x + (orb.width - card.dial) / 2
-                y: orb.y + (orb.height - card.dial) / 2
-                width: card.dial
-                height: card.dial
-                rotation: index * 6
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.max(1.5, card.dial * 0.014)
-                    height: card.dial * 0.055
-                    radius: width / 2
-                    antialiasing: true
-                    color: second.index <= root.seconds ? root.dayTint : Kirigami.Theme.textColor
-                    opacity: second.index <= root.seconds ? 1 : 0.28
-                }
-            }
-        }
-
         // The liquid is how much of the day has passed.
         Orb {
             id: orb
@@ -131,6 +108,7 @@ PlasmoidItem {
             readonly property int big: Math.max(12, Math.min(room * 0.62, width / 3.7))
 
             Row {
+                id: clockRow
                 x: card.wide ? 0 : (words.width - width) / 2
                 spacing: words.big * 0.12
                 Accessible.role: Accessible.StaticText
@@ -144,11 +122,13 @@ PlasmoidItem {
                     font.features: { "tnum": 1 }
                 }
                 Column {
+                    id: side
                     anchors.verticalCenter: time.verticalCenter
-                    PC.Label {
+                    PC.Label { // keeps the place of the seconds, which are drawn below
+                        id: place
                         visible: Shared.clockSeconds
-                        text: String(root.seconds).padStart(2, "0")
-                        color: root.dayTint
+                        opacity: 0
+                        text: "00"
                         font.pixelSize: words.big * 0.42
                         font.weight: Font.Medium
                         font.features: { "tnum": 1 }
@@ -172,6 +152,47 @@ PlasmoidItem {
                 minimumPixelSize: 9
                 elide: Text.ElideRight
                 opacity: 0.8
+            }
+        }
+
+        // Everything that moves each second.
+        Live {
+            id: live
+            applet: root
+            visible: Shared.clockSeconds
+            Accessible.ignored: true
+
+            // One tick a second around the dial. Only the tick that lights up repaints.
+            Repeater {
+                model: Shared.clockSeconds ? 60 : 0
+                Item {
+                    id: second
+                    required property int index
+                    readonly property bool lit: index <= root.seconds
+                    x: orb.x + (orb.width - card.dial) / 2
+                    y: orb.y + (orb.height - card.dial) / 2
+                    width: card.dial
+                    height: card.dial
+                    rotation: index * 6
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.max(1.5, card.dial * 0.014)
+                        height: card.dial * 0.055
+                        radius: width / 2
+                        antialiasing: true
+                        color: second.lit ? root.dayTint : Kirigami.Theme.textColor
+                        opacity: second.lit ? 1 : 0.4
+                    }
+                }
+            }
+            PC.Label {
+                x: words.x + clockRow.x + side.x + place.x
+                y: words.y + clockRow.y + side.y + place.y
+                text: String(root.seconds).padStart(2, "0")
+                color: root.dayTint
+                font: place.font
+                style: Text.Raised
+                styleColor: live.edge
             }
         }
     }
