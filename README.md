@@ -38,19 +38,20 @@ Then log out and back in. To go back: `./uninstall.sh`.
 - **Top bar**: a short floating capsule on the empty desktop. Smaller windows leave it alone; under a maximized window it joins the screen edge and takes the colour of that app. It holds a system menu, the global menu of the active app, the control island, the tray, and network, sound and battery status.
 - **Control island**: the clock in the middle of the bar opens a panel with four tabs.
   - *Controls*: Wi-Fi, Bluetooth, sound, brightness, media, power, the dark or light look, and shortcuts.
-  - *Today*: weather, a to-do list and a focus timer.
+  - *Today*: weather, a to-do list and a focus timer. The timer turns on Do Not Disturb while it runs and offers a break when it ends.
   - *Notifications*: everything you received, grouped by app, and Do Not Disturb.
-  - *System*: processor, memory, storage, network and battery.
-- **Notifications**: they fall out of the clock as a drop of water, become a glass card, and flow back when their time is up. Buttons, quick replies, pictures and file copy progress work inside the card. The clock also shows a running copy, the focus timer or the song that plays.
-- **Tray**: one-colour app icons that show their real colour under the pointer, a drawer for the ones you hide, clipboard history with search, USB drives with an eject button, and a dot while an app uses the camera or microphone.
-- **Dock**: icons swell under the pointer and bounce when an app starts. A number shows unread notifications, and resting on an open app shows live pictures of its windows. Drag to reorder, right-click for windows and app actions, drop files on the trash. It moves out of the way of windows.
-- **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. The search also finds files in your home folder, settings, sums and unit conversions, and actions such as *Restart* or *Lock Screen*. Right-click an app to keep it in the dock.
+  - *System*: processor, memory, storage, network and battery, the busiest apps, and the volume of each app.
+- **Notifications**: they fall out of the clock as a drop of water, become a glass card, and flow back when their time is up. Buttons, quick replies, pictures and file copy progress work inside the card. The clock also shows a running copy, the focus timer or the song that plays, and the volume, brightness or keyboard layout when you change it.
+- **Tray**: one-colour app icons that show their real colour under the pointer, a drawer for the ones you hide, clipboard history with search and pins, USB drives with an eject button, and a dot while an app uses the camera or microphone.
+- **Dock**: icons swell under the pointer and bounce when an app starts. A number shows unread notifications, and resting on an open app shows live pictures of its windows. A bar on the icon shows how far a copy or download is. Meta+1 to Meta+9 open or switch to the first nine apps. *Downloads* opens your newest files in one click, to open, drag out or throw away. Drag to reorder, right-click for windows and app actions, drop files on Downloads or the trash. It moves out of the way of windows.
+- **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. The search also finds files in your home folder, settings, sums and unit conversions, and actions such as *Restart* or *Lock Screen*. The last row searches the web. Right-click an app to keep it in the dock.
 - **Titlebars**: translucent, with rounded corners and close, minimize and maximize dots.
 - **App windows and menus**: Dolphin and other Qt apps become glass inside too, through a Kvantum theme, and so do right-click menus. GTK 3, GTK 4 and libadwaita apps get matching colours, buttons and titlebar dots. Konsole gets a matching profile unless you already chose one.
 - **Window switcher**: Alt+Tab shows a strip of glass with large app icons.
+- **Screen corners**: push the pointer into a corner to see all windows, show the desktop or lock the screen. You choose what each of the four does.
 - **Splash screen**: a drop of glass that fills while Plasma starts.
 - **Desktop widgets**: they lie straight on the wallpaper, or on glass cards if you prefer.
-  - Clock with seconds, weather, calendar with holidays, system monitor, and batteries of the laptop, mouse, headphones and phone
+  - Clock with seconds, world clock, weather with the chance of rain, calendar with holidays, system monitor, and batteries of the laptop, mouse, headphones and phone
   - Media player, to-do list and notes, photos, and your phone through KDE Connect: battery, ring, clipboard and files
   - For developers: git state of your projects, open ports and containers, and a commit heatmap
 - **Icons and pointers**: Hyaline's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
@@ -67,9 +68,9 @@ Open the system menu at the left of the bar and choose *Customize Hyaline*. Ever
 | Page | What you can change |
 | --- | --- |
 | Appearance | dark, light or automatic, clear, balanced or tinted glass, blur, edge bending, accent colour, also taken from your wallpaper |
-| Dock | icon size, magnification, when it hides, what it shows |
-| Top bar | shape and width, date, seconds, 12 or 24 hours, notifications |
-| Windows | buttons left or right, corners, pointer size |
+| Dock | icon size, magnification, when it hides, what it shows, web search in the launcher |
+| Top bar | shape and width, date, seconds, 12 or 24 hours, volume and brightness in the clock, notifications, quiet while focusing |
+| Windows | buttons left or right, round or crisp corners, what the four screen corners do, pointer size |
 | Motion | speed, how windows open, water effects |
 | Desktop widgets | which ones, and on which screen |
 
@@ -131,7 +132,7 @@ Hyaline was called Kaach at first. If you have Kaach, run `./install.sh` the sam
 - Your panels are replaced by the top bar and the dock.
 - The colours, Plasma theme, icons, mouse pointers, wallpaper, titlebar style and some window effects are switched to Hyaline.
 - KWin's own blur is switched off, because the engine replaces it.
-- Your pinned apps move to the new dock. The Meta+1 to Meta+9 shortcuts for taskbar apps stop working, because they belong to the stock task manager.
+- Your pinned apps move to the new dock, and the Meta+1 to Meta+9 shortcuts for taskbar apps with them. If you gave those shortcuts other keys, they keep them.
 - The Qt widget style is switched to Kvantum, the GTK theme to Hyaline, and Konsole gets a Hyaline profile if you had not picked one.
 - Glass widgets are added to the desktop. Widgets you already had stay.
 - The stock system tray and its notification popups are replaced by the tray and the island.
@@ -151,7 +152,7 @@ Your to-do list, weather city and the choices you made for the dock, bar and wid
 
 ## After a Plasma update
 
-Run `./install.sh` again, then log out and back in.
+Run `./install.sh` again, then log out and back in. The engine is compiled again only when KWin, the engine or the titlebar changed; `HYALINE_REBUILD=1 ./install.sh` forces it.
 
 The engine and titlebar work only with the KWin version they were built for. After an update Hyaline leaves them out, so you can still log in. Until you rerun the script you get the default titlebars and no blur.
 
@@ -187,6 +188,7 @@ Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh 
 Hyaline has no telemetry and no account.
 
 - **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
+- **Web search** in the launcher opens [duckduckgo.com](https://duckduckgo.com) in your browser with the words you typed, and only when you choose that row. *Customize Hyaline*, page Dock, turns it off.
 - **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
 
 `install.sh` downloads the engine source from GitHub, at one fixed commit.
@@ -199,6 +201,17 @@ These are design choices, not benchmark results:
 - Window motion only changes size and opacity, so windows are not redrawn while they move.
 - All windows share two shadow images, one for the active window and one for the rest.
 - Weather is fetched once for all widgets, at most every 20 minutes.
+- Everything on the desktop that changes once a second changes in the same frame: the clock, the gauges and the water in them. While nothing happens the screen is drawn a little over once a second, not almost three times.
+- The list of busiest apps, the graphs and the lists in popups read nothing while they are closed.
+
+These are measured, in a virtual Plasma 6.8.4 session without a graphics chip, against version 0.2.2. The steps will differ on a real one:
+
+| | 0.2.2 | Now |
+| --- | --- | --- |
+| Frames drawn on an idle desktop with six widgets, in 12 s | 34 | 16 |
+| Processor use of that desktop, shell and KWin together, of one core | 26 % | 13 % |
+| Layout of the dock for one pointer move, 12 apps | 0.44 ms | 0.06 ms |
+| Running `./install.sh` again when nothing has to be compiled | 23 s | under 1 s |
 
 If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize Hyaline*. A video wallpaper is the most expensive thing you can add: on the test laptop plasmashell used about 2 % of one core with a picture and about half a core with a 60 fps video.
 
@@ -206,7 +219,7 @@ If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize H
 
 - GTK apps follow the colours but stay solid, because GTK cannot blur what is behind a window. Flatpak apps may not see the theme.
 - Electron apps such as VS Code draw their own window and stay as they are.
-- The lock screen, the logout screen and the volume popup keep Plasma's layout. Only their colours, icons and wallpaper change.
+- The lock screen and the logout screen keep Plasma's layout. Only their colours, icons and wallpaper change. So does the volume popup, which only appears over fullscreen apps now.
 - System Settings and Discover stay solid inside, because their pages paint an opaque background.
 - Desktop widgets have a glass look but no live blur behind them.
 - The numbers on dock icons count unread notifications. A count that an app keeps only for itself is not shown.
