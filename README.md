@@ -30,7 +30,7 @@ cd hyaline
 
 Then log out and back in. To go back: `./uninstall.sh`.
 
-> Hyaline 0.2 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/hyaline/issues) what breaks on yours.
+> Hyaline 0.3 is an early release, tested on one Arch laptop with AMD graphics. Please [report](https://github.com/maremon7415/hyaline/issues) what breaks on yours.
 
 ## What you get
 
@@ -43,7 +43,7 @@ Then log out and back in. To go back: `./uninstall.sh`.
   - *System*: processor, memory, storage, network and battery, the busiest apps, and the volume of each app.
 - **Notifications**: they fall out of the clock as a drop of water, become a glass card, and flow back when their time is up. Buttons, quick replies, pictures and file copy progress work inside the card. The clock also shows a running copy, the focus timer or the song that plays, and the volume, brightness or keyboard layout when you change it.
 - **Tray**: one-colour app icons that show their real colour under the pointer, a drawer for the ones you hide, clipboard history with search and pins, USB drives with an eject button, and a dot while an app uses the camera or microphone.
-- **Dock**: icons swell under the pointer and bounce when an app starts. A number shows unread notifications, and resting on an open app shows live pictures of its windows. A bar on the icon shows how far a copy or download is. Meta+1 to Meta+9 open or switch to the first nine apps. *Downloads* opens your newest files in one click, to open, drag out or throw away. Drag to reorder, right-click for windows and app actions, drop files on Downloads or the trash. It moves out of the way of windows.
+- **Dock**: clear glass, frosted, solid, or icons without any glass. Icons swell under the pointer and bounce when an app starts. A number shows unread notifications, and resting on an open app shows live pictures of its windows. A bar on the icon shows how far a copy or download is. Meta+1 to Meta+9 open or switch to the first nine apps. *Downloads* opens your newest files in one click, to open, drag out or throw away. Drag to reorder, right-click for windows and app actions, drop files on Downloads or the trash. It moves out of the way of windows.
 - **App launcher**: the Apps icon in the dock, or the Meta key, opens a glass sheet with search, categories, recent apps and a grid of every app. The search also finds files in your home folder, settings, sums and unit conversions, and actions such as *Restart* or *Lock Screen*. The last row searches the web. Right-click an app to keep it in the dock.
 - **Titlebars**: translucent, with rounded corners and close, minimize and maximize dots.
 - **App windows and menus**: Dolphin and other Qt apps become glass inside too, through a Kvantum theme, and so do right-click menus. GTK 3, GTK 4 and libadwaita apps get matching colours, buttons and titlebar dots. Konsole gets a matching profile unless you already chose one.
@@ -53,7 +53,8 @@ Then log out and back in. To go back: `./uninstall.sh`.
 - **Desktop widgets**: they lie straight on the wallpaper, or on glass cards if you prefer.
   - Clock with seconds, world clock, weather with the chance of rain, calendar with holidays, system monitor, and batteries of the laptop, mouse, headphones and phone
   - Media player, to-do list and notes, photos, and your phone through KDE Connect: battery, ring, clipboard and files
-  - For developers: git state of your projects, open ports and containers, and a commit heatmap
+  - For developers: git state of your projects, open ports and containers, and a heatmap of your commits with your streak, from this computer or from GitHub
+  - Right-click a widget and choose *Customize Hyaline* for its settings
 - **Icons and pointers**: Hyaline's own icons for folders, system parts and common apps, and its own set of mouse pointers. Other apps keep the icon of the pack you have.
 - **Window motion**: windows open with a soft overshoot and close quickly.
 - **Dark and light**: two complete looks with their own colours, glass and wallpaper. Pick one, or *Auto* to go light by day and dark at night. The light and dark tiles in System Settings switch to them as well.
@@ -74,7 +75,7 @@ Open the system menu at the left of the bar and choose *Customize Hyaline*. Or r
 | Motion | speed, how windows open, water effects |
 | Desktop widgets | which ones, on which screen, and their own settings: city and °C or °F, clock format, first day of the week, commits from this computer or from GitHub, project folders and more |
 
-![Customize Hyaline](docs/customize.webp)
+![Customize Hyaline, page Dock](docs/customize.webp)
 
 ## Will it work on my computer?
 
@@ -103,7 +104,7 @@ Arch:
 
 ```sh
 sudo pacman -S --needed base-devel git cmake extra-cmake-modules qt6-tools vulkan-headers \
-    kwin plasma-workspace plasma-nm plasma-pa powerdevil bluedevil ksystemstats kvantum
+    kwin plasma-workspace plasma-desktop plasma-nm plasma-pa powerdevil bluedevil ksystemstats kvantum
 ```
 
 Fedora (based on the engine's own list; Hyaline has not been tested on Fedora yet):
@@ -117,13 +118,32 @@ sudo dnf install git cmake make gcc-c++ extra-cmake-modules vulkan-headers \
     kf6-knotifications-devel kf6-kwindowsystem-devel libepoxy-devel libdrm-devel wayland-devel kvantum
 ```
 
+Optional, for single features:
+
+| Package | What it is for |
+| --- | --- |
+| `kvantum` | glass inside app windows. Install it before Hyaline |
+| `kde-gtk-config` | matching GTK 3 apps |
+| `kdeconnect` | the phone widget |
+| `github-cli`, signed in with `gh auth login` | the commit widget with GitHub as its source, private work included. Without it, type your GitHub name in *Customize Hyaline* and it shows your public profile |
+
 For macOS-style app icons, install the MacTahoe or WhiteSur icon theme. Hyaline uses them if they are there, and otherwise Papirus or Breeze.
 
 ## Install
 
-Clone or [download](https://github.com/maremon7415/hyaline/archive/refs/heads/main.zip) this repository, then run `./install.sh` in a terminal inside your Plasma session. It takes a few minutes, most of it compiling.
+1. Install the [packages](#requirements) for your distribution.
+2. Open a terminal inside your Plasma session and get Hyaline:
 
-Log out and back in when it finishes. The glass and the titlebars only start with a new session.
+   ```sh
+   git clone https://github.com/maremon7415/hyaline.git
+   cd hyaline
+   ```
+
+   Without git, download the [latest release](https://github.com/maremon7415/hyaline/releases/latest) and unpack it.
+3. Run `./install.sh`, as your own user and not as root. It takes a few minutes, most of it compiling.
+4. Log out and back in. The glass and the titlebars only start with a new session.
+
+After that, open *Customize Hyaline* from the system menu at the left of the bar.
 
 Hyaline was called Kaach at first. If you have Kaach, run `./install.sh` the same way: it takes over your layout, notes, settings and backup under the new name.
 
@@ -139,6 +159,18 @@ Hyaline was called Kaach at first. If you have Kaach, run `./install.sh` the sam
 - A small script, `~/.config/plasma-workspace/env/hyaline.sh`, tells KWin where to find the engine and the titlebar.
 
 Before any of this, the settings files listed in `files.sh` are saved in `~/.local/share/hyaline/backup`.
+
+## Update
+
+```sh
+cd hyaline
+git pull
+./install.sh
+```
+
+Then log out and back in. If you downloaded an archive, unpack the new one and run its `./install.sh`. Your panels, widgets, pinned apps and choices stay, so a new default, such as the smaller dock of 0.3, does not change the size of yours: set it in *Customize Hyaline*, page Dock.
+
+What changed is listed with each [release](https://github.com/maremon7415/hyaline/releases).
 
 ## Go back
 
@@ -166,6 +198,8 @@ Rerunning keeps your panels, pinned apps, wallpaper and theme choices, and never
 | The installer says a tool is missing, or the build fails | Install the [packages](#requirements). The full log is `~/.cache/hyaline/build.log` |
 | Window buttons on the wrong side in Chrome, Electron or GTK apps | Restart the app. The side is set in *Customize Hyaline*, page Windows |
 | A panel or widget is missing or looks broken | `systemctl --user restart plasma-plasmashell` |
+| The commit widget shows too few days, or no streak | It counts only the git projects on this computer. Choose GitHub in *Customize Hyaline*, page Desktop widgets, or name your project folders there |
+| The weather is in °F or °C and you want the other | *Customize Hyaline*, page Desktop widgets |
 | The desktop is slow | Lower *Blur* and *Edge bending*. A video wallpaper costs more than all of Hyaline |
 | You want your old desktop back | `./uninstall.sh`. If you cannot log in to Plasma, run it in a text console (Ctrl+Alt+F3) |
 
@@ -185,11 +219,11 @@ Run `python3 tools/check.py`, `node tools/wave.test.js` and `shellcheck -x *.sh 
 
 ## Privacy
 
-Hyaline has no telemetry and no account.
+Hyaline has no telemetry and needs no account.
 
 - **Weather** contacts [open-meteo.com](https://open-meteo.com), and only after you type a city. It sends the city name, then its coordinates.
 - **Web search** in the launcher opens [duckduckgo.com](https://duckduckgo.com) in your browser with the words you typed, when you choose that row or press Return and nothing else matches. Nothing is sent while you type. *Customize Hyaline*, page Dock, turns it off.
-- **Commit history** counts the git commits on this computer. Only if you choose GitHub in *Customize Hyaline*, page Desktop widgets, it asks [github.com](https://github.com) twice an hour for the days of your profile, through the `gh` command if you use it.
+- **Commit history** counts the git commits on this computer. Only if you choose GitHub in *Customize Hyaline*, page Desktop widgets, it asks [github.com](https://github.com) every half hour for the days of your profile, through the `gh` command if you use it. While GitHub does not answer it tries once a minute.
 - **Album art** is loaded from the address your media player gives. For a streaming service that is usually a web address.
 
 `install.sh` downloads the engine source from GitHub, at one fixed commit.
@@ -207,12 +241,12 @@ These are design choices, not benchmark results:
 
 These are measured, in a virtual Plasma 6.8.4 session without a graphics chip, against version 0.2.2. The steps will differ on a real one:
 
-| | 0.2.2 | Now |
+| | 0.2.2 | 0.3 |
 | --- | --- | --- |
 | Frames drawn on an idle desktop with six widgets, in 12 s | 34 | 16 |
 | Processor use of that desktop, shell and KWin together, of one core | 26 % | 13 % |
 | Layout of the dock for one pointer move, 12 apps | 0.44 ms | 0.06 ms |
-| Running `./install.sh` again when nothing has to be compiled | 23 s | under 1 s |
+| Running `./install.sh` again when nothing has to be compiled | 23 s | about 1 s |
 
 If your graphics chip struggles, lower *Blur* and *Edge bending* in *Customize Hyaline*. A video wallpaper is the most expensive thing you can add: on the test laptop plasmashell used about 2 % of one core with a picture and about half a core with a 60 fps video.
 

@@ -1,16 +1,17 @@
 # The engine and the titlebar are compiled by "hyaline install", for the KWin of that moment, so the build tools are runtime dependencies.
 pkgname=hyaline
-pkgver=0.2.2
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Liquid-glass desktop for KDE Plasma: top bar, control island, dock, titlebars and widgets"
 arch=(any)
 url="https://github.com/maremon7415/hyaline"
 license=(GPL-3.0-or-later)
 depends=(gcc make git cmake extra-cmake-modules qt6-tools vulkan-headers
-         kwin plasma-workspace plasma-nm plasma-pa powerdevil bluedevil ksystemstats)
+         kwin plasma-workspace plasma-desktop plasma-nm plasma-pa powerdevil bluedevil ksystemstats)
 optdepends=("kvantum: glass inside app windows"
             "kde-gtk-config: matching GTK apps"
-            "kdeconnect: phone widget")
+            "kdeconnect: phone widget"
+            "github-cli: commit widget with GitHub as its source")
 install=hyaline.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=(SKIP)
