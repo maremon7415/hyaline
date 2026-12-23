@@ -37,7 +37,27 @@ PlasmoidItem {
     readonly property bool focusing: focusEnd > 0
     readonly property string focusText: Math.floor(focusLeft / 60) + ":" + String(focusLeft % 60).padStart(2, "0")
 
+    property bool resting: false // the break after a focus session
+    property int lastFocus: 25
+    property double hushedUntil: 0 // the Do Not Disturb this timer has asked for, so it never ends one of the user's own
+
     function startFocus(minutes) {
+        stopFocus();
+        lastFocus = minutes;
+        count(minutes);
+        const quiet = settings.notificationsInhibitedUntil;
+        if (Shared.focusQuiet && !(quiet.getTime() > Date.now())) {
+            hushedUntil = focusEnd;
+            settings.notificationsInhibitedUntil = new Date(focusEnd);
+            settings.save();
+        }
+    }
+    function startBreak() {
+        stopFocus();
+        resting = true;
+        count(5);
+    }
+    function count(minutes) {
         focusTotal = minutes * 60;
         focusEnd = Date.now() + minutes * 60000;
         tick();
@@ -45,12 +65,19 @@ PlasmoidItem {
     function stopFocus() {
         focusEnd = 0;
         focusLeft = 0;
+        resting = false;
+        if (hushedUntil > 0 && Math.abs(settings.notificationsInhibitedUntil.getTime() - hushedUntil) < 2000) {
+            settings.notificationsInhibitedUntil = undefined;
+            settings.save();
+        }
+        hushedUntil = 0;
     }
     function tick() {
         focusLeft = Math.max(0, Math.ceil((focusEnd - Date.now()) / 1000));
         if (focusLeft === 0) {
+            ring.rested = resting;
             stopFocus();
-            focusDone.sendEvent();
+            ring.start();
         }
     }
 
@@ -134,13 +161,28 @@ PlasmoidItem {
         running: root.focusing
         onTriggered: root.tick()
     }
-    Notify.Notification {
-        id: focusDone
-        componentName: "plasma_workspace"
-        eventId: "notification"
-        iconName: "hyaline-awake-symbolic"
-        title: i18n("Focus session finished")
-        text: i18n("Time for a short break.")
+    Timer {
+        id: ring // the end of Do Not Disturb has to arrive first
+        property bool rested: false
+        interval: 500
+        onTriggered: news.createObject(root, { rested: rested }).sendEvent()
+    }
+    Component { // a new one each time: sent again, an old one would only be rewritten in the list
+        id: news
+        Notify.Notification {
+            id: note
+            property bool rested
+            autoDelete: true
+            componentName: "plasma_workspace"
+            eventId: "notification"
+            iconName: "hyaline-awake-symbolic"
+            title: rested ? i18n("The break is over") : i18n("Focus session finished")
+            text: rested ? i18n("Ready for the next session?") : i18n("Time for a short break.")
+            actions: Notify.NotificationAction {
+                label: note.rested ? i18n("Focus for %1 minutes", root.lastFocus) : i18n("Break for 5 minutes")
+                onActivated: note.rested ? root.startFocus(root.lastFocus) : root.startBreak()
+            }
+        }
     }
 
     compactRepresentation: Pill {

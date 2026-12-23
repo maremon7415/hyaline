@@ -363,13 +363,13 @@ FocusScope {
                         Layout.fillWidth: true
                         PC.Label {
                             Layout.fillWidth: true
-                            text: i18n("Focus timer")
+                            text: center.island.resting ? i18n("Break") : i18n("Focus timer")
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                         }
                         PC.Label {
                             text: center.island.focusing ? center.island.focusText : i18n("minutes")
-                            color: center.island.focusing ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+                            color: center.island.resting ? Kirigami.Theme.positiveTextColor : center.island.focusing ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
                             opacity: center.island.focusing ? 1 : 0.5
                             font.pixelSize: center.island.focusing ? 15 : 11
                             font.weight: center.island.focusing ? Font.DemiBold : Font.Normal

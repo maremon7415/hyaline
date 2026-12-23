@@ -32,13 +32,14 @@ Item {
     property alias pillLevels: look.pillLevels
     property alias dockProgress: look.dockProgress
     property alias dockStack: look.dockStack
+    property alias focusQuiet: look.focusQuiet
     readonly property bool lively: water && Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     property var dockPanel: null // the dock's window, set by the dock
     property bool dockWanted: false // keep the dock in view
     property bool customizing: false // the "Customize Hyaline" window is open
     function resetLook() {
         Object.assign(look, { dockZoom: 1.6, dockApps: true, dockTrash: true, dockNames: true, dockBadges: true, dockPreviews: true, barMode: "auto", barWidth: 40, pillDate: true, pillSeconds: false, pillMedia: true,
-            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true });
+            clockFormat: "", islandNotifications: true, notificationSeconds: 6, water: true, widgetCards: false, clockSeconds: true, pillLevels: true, dockProgress: true, dockStack: true, focusQuiet: true });
     }
 
     // ---- hyaline/look.sh, for settings that belong to KDE ----
@@ -178,7 +179,7 @@ Item {
         const units = asked ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : "";
         get("https://api.open-meteo.com/v1/forecast?latitude=" + store.latitude + "&longitude=" + store.longitude
             + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
-            + "&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min"
+            + "&hourly=temperature_2m,weather_code,is_day,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"
             + "&timezone=auto&forecast_days=5&forecast_hours=6" + units, reply => {
                 if (!complete(reply)) {
                     fail(ki18n.i18n("Weather is unavailable right now"));
@@ -229,6 +230,19 @@ Item {
     function fail(message) {
         weatherError = message;
         loading = false;
+    }
+
+    // The sun's next move, in the time of that place. Near the poles there may be none.
+    function sun(reply) {
+        const now = String(reply?.current?.time ?? "");
+        const all = what => Array.isArray(reply?.daily?.[what]) ? reply.daily[what].map(at => ({ what: what, at: String(at) })) : [];
+        const next = all("sunrise").concat(all("sunset")).filter(e => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(e.at) && e.at > now)
+            .sort((a, b) => a.at < b.at ? -1 : 1)[0];
+        if (!now || !next) {
+            return "";
+        }
+        const text = time(new Date(2000, 0, 1, next.at.slice(11, 13), next.at.slice(14)), false);
+        return next.what === "sunrise" ? ki18n.i18n("Sunrise %1", text) : ki18n.i18n("Sunset %1", text);
     }
 
     function glyph(code, day) {
@@ -284,6 +298,7 @@ Item {
         property bool pillLevels: true // volume and brightness, instead of Plasma's popup
         property bool dockProgress: true // copies and downloads as a bar on the icon
         property bool dockStack: true // the newest downloads, beside the Trash
+        property bool focusQuiet: true // Do Not Disturb while the focus timer runs
     }
     Settings {
         id: store

@@ -52,6 +52,47 @@ read_all() {
     get opening kwinrc Effect-hyaline_motion Style spring
     get pointer kcminputrc Mouse cursorSize 24
     get speed kdeglobals KDE AnimationDurationFactor 1
+    read_corners
+}
+
+# The corners of the screen, spread over KWin itself and two of its effects: overview, windows, desktop, lock or none.
+corners="topleft:TopLeft:7 topright:TopRight:1 bottomleft:BottomLeft:5 bottomright:BottomRight:3" # name, KWin's name and number
+corner_list() { # by effect. KWin's own default is the overview in the top left corner
+    case $1 in
+    overview) kreadconfig6 --file kwinrc --group Effect-overview --key BorderActivate --default 7 ;;
+    windows) kreadconfig6 --file kwinrc --group Effect-windowview --key BorderActivateAll --default '' ;;
+    esac
+}
+read_corners() {
+    local overview windows entry name key number
+    overview=,$(corner_list overview), windows=,$(corner_list windows),
+    for entry in $corners; do
+        IFS=: read -r name key number <<<"$entry"
+        case $overview in *,"$number",*) printf '%s\toverview\n' "$name"; continue ;; esac
+        case $windows in *,"$number",*) printf '%s\twindows\n' "$name"; continue ;; esac
+        case $(kreadconfig6 --file kwinrc --group ElectricBorders --key "$key" --default None) in
+        ShowDesktop) printf '%s\tdesktop\n' "$name" ;;
+        LockScreen) printf '%s\tlock\n' "$name" ;;
+        *) printf '%s\tnone\n' "$name" ;;
+        esac
+    done
+}
+set_corner() {
+    local entry name key number effect list
+    for entry in $corners; do
+        IFS=: read -r name key number <<<"$entry"
+        [ "$name" = "$1" ] || continue
+        for effect in overview windows; do
+            list=$(corner_list "$effect" | tr , '\n' | { grep -vx "$number" || true; } | paste -sd,)
+            [ "$2" != "$effect" ] || list=${list:+$list,}$number
+            case $effect in
+            overview) put kwinrc Effect-overview BorderActivate "$list" ;;
+            windows) put kwinrc Effect-windowview BorderActivateAll "$list" ;;
+            esac
+        done
+        case $2 in desktop) list=ShowDesktop ;; lock) list=LockScreen ;; *) list=None ;; esac
+        put kwinrc ElectricBorders "$key" "$list"
+    done
 }
 
 # Kvantum has no accent or opacity setting, so the installed themes are copied with other numbers:
@@ -84,7 +125,7 @@ apps() {
 }
 
 set_all() {
-    local windows='' glass='' motion='' theme='' scheme
+    local windows='' glass='' motion='' theme='' edges='' scheme
     while [ $# -gt 1 ]; do
         case $1 in
         accent)
@@ -144,6 +185,7 @@ set_all() {
         right) kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "$2"; windows=1 ;; # KDE passes it on to GTK
         opening) put kwinrc Effect-hyaline_motion Style "$2"; motion=1 ;;
         speed) kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor "$2" ;;
+        topleft | topright | bottomleft | bottomright) set_corner "$1" "$2"; edges=1 ;;
         pointer) # plasma-apply-cursortheme ignores a new size for the theme in use
             put kcminputrc Mouse cursorSize "$2"
             gdbus emit --session --object-path /KGlobalSettings --signal org.kde.KGlobalSettings.notifyChange 5 0
@@ -153,6 +195,11 @@ set_all() {
         shift 2
     done
     [ -z "$windows" ] || { remember "$(glass)"; kwin /KWin org.kde.KWin.reconfigure; }
+    [ -z "$edges" ] || {
+        kwin /KWin org.kde.KWin.reconfigure
+        kwin /Effects org.kde.kwin.Effects.reconfigureEffect overview
+        kwin /Effects org.kde.kwin.Effects.reconfigureEffect windowview
+    }
     [ -z "$glass" ] || kwin /Effects org.kde.kwin.Effects.reconfigureEffect glass
     [ -z "$motion" ] || kwin /Effects org.kde.kwin.Effects.reconfigureEffect hyaline_motion
     [ -z "$theme" ] || apps

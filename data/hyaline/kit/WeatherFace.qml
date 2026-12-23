@@ -11,6 +11,10 @@ Item {
     property bool active: true
     property bool editing: false
     readonly property var w: Shared.weather
+    readonly property var rain: { // chance per hour, only when some is likely
+        const list = w?.hourly?.precipitation_probability;
+        return Array.isArray(list) && list.some(p => p >= 10) ? list : null;
+    }
     onEditingChanged: if (editing) {
         field.text = Shared.city;
         field.forceActiveFocus();
@@ -154,7 +158,8 @@ Item {
         PC.Label {
             Layout.fillWidth: true
             Layout.topMargin: -5
-            text: face.w ? i18n("Humidity %1%  ·  Wind %2 %3", Math.round(face.w.current.relative_humidity_2m), Math.round(face.w.current.wind_speed_10m), face.w.imperial ? i18n("mph") : i18n("km/h")) : ""
+            text: face.w ? i18n("Humidity %1%  ·  Wind %2 %3", Math.round(face.w.current.relative_humidity_2m), Math.round(face.w.current.wind_speed_10m), face.w.imperial ? i18n("mph") : i18n("km/h"))
+                + (Shared.sun(face.w) ? "  ·  " + Shared.sun(face.w) : "") : ""
             font.pixelSize: 11
             opacity: 0.6
             elide: Text.ElideRight
@@ -193,6 +198,13 @@ Item {
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
                         }
+                        PC.Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: face.rain !== null
+                            text: face.rain?.[hour.index] >= 10 ? i18nc("chance of rain", "%1%", Math.round(face.rain[hour.index])) : " "
+                            color: Shared.tint(61, true, Kirigami.Theme.textColor)
+                            font.pixelSize: 10
+                        }
                     }
                 }
             }
@@ -203,7 +215,7 @@ Item {
             readonly property real low: face.w ? Math.min(...face.w.daily.temperature_2m_min) : 0
             readonly property real high: face.w ? Math.max(...face.w.daily.temperature_2m_max) : 1
             // as many days as fit
-            model: face.w && face.height > 250 ? Math.min(face.w.daily.time.length, Math.floor((face.height - 202) / 24)) : 0
+            model: face.w && face.height > 250 ? Math.min(face.w.daily.time.length, Math.floor((face.height - (face.rain ? 219 : 202)) / 24)) : 0
             RowLayout {
                 id: day
                 required property int index

@@ -7,7 +7,7 @@ import org.kde.plasma.components as PC
 import org.kde.plasma.core as PlasmaCore
 import "../../../../../hyaline/kit"
 
-// What was copied lately. A click puts it back on the clipboard.
+// What was copied lately. A click puts it back on the clipboard. Pinned entries stay on top, also when the rest is cleared.
 PlasmaCore.AppletPopup {
     id: popup
 
@@ -21,12 +21,19 @@ PlasmaCore.AppletPopup {
     onVisibleChanged: {
         if (visible) {
             find.text = "";
+            sorted.invalidate();
             list.currentIndex = -1;
             requestActivate();
             find.forceActiveFocus();
         } else {
             closedAt = Date.now();
         }
+    }
+    Connections { // a sorted model puts a new entry last among equal ones, but sorting all of them keeps the order
+        target: popup.history
+        enabled: popup.visible
+        function onRowsInserted() { Qt.callLater(sorted.invalidate); }
+        function onDataChanged() { Qt.callLater(sorted.invalidate); }
     }
     function use(uuid) {
         history.moveToTop(uuid);
@@ -69,7 +76,7 @@ PlasmaCore.AppletPopup {
                 GlyphButton {
                     size: 34
                     glyph: "trash"
-                    text: i18n("Clear all")
+                    text: i18n("Clear all but pinned")
                     enabled: list.count > 0
                     onClicked: popup.history.clearHistory()
                 }
@@ -83,10 +90,13 @@ PlasmaCore.AppletPopup {
                 spacing: 6
                 boundsBehavior: Flickable.DragOverBounds
                 model: KItemModels.KSortFilterProxyModel {
+                    id: sorted
                     sourceModel: popup.history
                     filterRoleName: "display"
                     filterString: find.text.trim()
                     filterCaseSensitivity: Qt.CaseInsensitive
+                    sortRoleName: "starred" // equal ones keep their order, the newest first
+                    sortOrder: Qt.DescendingOrder
                 }
                 remove: Transition {
                     enabled: Shared.lively
@@ -104,6 +114,7 @@ PlasmaCore.AppletPopup {
                     required property var model
                     required property int index
                     readonly property bool picture: model.type === 4
+                    readonly property bool pinned: model.starred === true
                     readonly property size full: model.imageSize ?? Qt.size(0, 0)
                     readonly property string words: String(model.display ?? "").trim()
                     readonly property var tone: /^#([0-9a-f]{6}|[0-9a-f]{3})$/i.test(words) ? words : null
@@ -125,7 +136,7 @@ PlasmaCore.AppletPopup {
                     }
                     Image {
                         visible: row.picture
-                        anchors { fill: parent; margins: 8; rightMargin: 40 }
+                        anchors { fill: parent; margins: 8; rightMargin: 68 }
                         source: row.picture ? row.model.decoration : ""
                         sourceSize.height: 140
                         fillMode: Image.PreserveAspectFit
@@ -148,7 +159,7 @@ PlasmaCore.AppletPopup {
                     PC.Label {
                         id: text
                         visible: !row.picture
-                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: chip.visible ? 38 : 12; rightMargin: 40 }
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: chip.visible ? 38 : 12; rightMargin: 68 }
                         text: row.words
                         textFormat: Text.PlainText
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -158,6 +169,17 @@ PlasmaCore.AppletPopup {
                         lineHeight: 17
                         font.pixelSize: 13
                         font.family: /[{};=<>]|^\s*(git|sudo|cd|npm|pnpm) /.test(row.words) ? "monospace" : Kirigami.Theme.defaultFont.family
+                    }
+                    GlyphButton {
+                        anchors { right: parent.right; rightMargin: 35; verticalCenter: parent.verticalCenter }
+                        size: 26
+                        plain: true
+                        glyph: "pin"
+                        on: row.pinned
+                        onTint: "transparent"
+                        text: row.pinned ? i18n("Unpin") : i18n("Pin")
+                        opacity: row.pinned || row.containsMouse || hovered || visualFocus ? 1 : 0
+                        onClicked: row.model.starred = !row.pinned
                     }
                     GlyphButton {
                         anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }

@@ -15,6 +15,7 @@ Item {
     property bool active: false
     readonly property color violet: "#8e7bff"
     property var stats: null // from the first look at this page on
+    readonly property int cores: threads.number
 
     onActiveChanged: {
         if (active) {
@@ -101,7 +102,7 @@ Item {
         }
     }
 
-    Still { id: cores; sensorId: "cpu/all/coreCount" }
+    Still { id: threads; sensorId: "cpu/all/coreCount" }
     Meter { id: ramUsed; sensorId: "memory/physical/used" }
     Still { id: ramTotal; sensorId: "memory/physical/total" }
     Meter { id: down; sensorId: "network/all/download" }
@@ -153,7 +154,7 @@ Item {
                 }
                 PC.Label {
                     Layout.topMargin: 2
-                    text: i18np("%1 core", "%1 cores", cores.number)
+                    text: i18np("%1 core", "%1 cores", page.cores)
                     font.pixelSize: 12
                     opacity: 0.65
                 }
@@ -161,15 +162,15 @@ Item {
                     id: strip
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: cores.number > 24 ? 1 : 4
+                    spacing: page.cores > 24 ? 1 : 4
                     Accessible.role: Accessible.StaticText
                     Accessible.name: i18n("Load of each core")
                     Repeater {
-                        model: cores.number
+                        model: page.cores
                         Rectangle {
                             id: track
                             required property int index
-                            width: (strip.width - strip.spacing * (cores.number - 1)) / cores.number
+                            width: (strip.width - strip.spacing * (page.cores - 1)) / page.cores
                             height: strip.height
                             radius: Math.min(4, width / 2)
                             color: Shared.well(Kirigami.Theme.textColor, 0.26)
@@ -228,103 +229,113 @@ Item {
             }
         }
 
-        // ======== volume of each app ========
-        Card {
+        // ======== busiest apps, and the volume of each ========
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+            spacing: 10
+            Busiest {
+                Layout.fillWidth: true
+                active: page.active
+                cores: page.cores
+            }
+            Card {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 10
 
-                Heading { text: i18n("App volume") }
-                ListView {
-                    id: mixer
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    spacing: 14
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: Audio.PulseObjectFilterModel {
-                        filters: [{ role: "VirtualStream", value: false }]
-                        sourceModel: Audio.SinkInputModel {}
-                    }
-                    add: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration }
-                    }
-                    displaced: Transition {
-                        NumberAnimation { property: "opacity"; to: 1; duration: Kirigami.Units.longDuration }
-                        NumberAnimation { property: "y"; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-                    }
-
-                    TodayEmpty {
-                        anchors.centerIn: parent
-                        width: parent.width - 16
-                        shown: mixer.count === 0
-                        glyph: "volume-0"
-                        title: i18n("Quiet right now")
-                        hint: i18n("Apps appear here while they play sound.")
-                    }
-                    delegate: ColumnLayout {
-                        id: app
-                        required property var model
-                        readonly property var stream: model.PulseObject
-                        readonly property string title: stream?.client?.name || stream?.name || i18n("Unknown app")
-                        readonly property real level: (stream?.volume ?? 0) / 65536
-
-                        width: ListView.view.width
-                        spacing: 6
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-                            Kirigami.Icon {
-                                implicitWidth: 20
-                                implicitHeight: 20
-                                source: app.stream?.iconName || "hyaline-note-symbolic"
-                                fallback: "hyaline-note-symbolic"
-                            }
-                            PC.Label {
-                                Layout.fillWidth: true
-                                text: app.title
-                                textFormat: Text.PlainText
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-                            PC.Label {
-                                text: app.stream?.muted ? i18n("Muted") : i18n("%1%", Math.round(app.level * 100))
-                                font.pixelSize: 11
-                                font.features: { "tnum": 1 }
-                                opacity: 0.6
-                            }
+                    Heading { text: i18n("App volume") }
+                    ListView {
+                        id: mixer
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 14
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: Audio.PulseObjectFilterModel {
+                            filters: [{ role: "VirtualStream", value: false }]
+                            sourceModel: Audio.SinkInputModel {}
                         }
-                        RowLayout {
-                            Layout.fillWidth: true
+                        add: Transition {
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration }
+                        }
+                        displaced: Transition {
+                            NumberAnimation { property: "opacity"; to: 1; duration: Kirigami.Units.longDuration }
+                            NumberAnimation { property: "y"; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+                        }
+
+                        TodayEmpty {
+                            anchors.centerIn: parent
+                            width: parent.width - 16
+                            shown: mixer.count === 0
+                            glyph: "volume-0"
+                            title: i18n("Quiet right now")
+                            hint: i18n("Apps appear here while they play sound.")
+                        }
+                        delegate: ColumnLayout {
+                            id: app
+                            required property var model
+                            readonly property var stream: model.PulseObject
+                            readonly property string title: stream?.client?.name || stream?.name || i18n("Unknown app")
+                            readonly property real level: (stream?.volume ?? 0) / 65536
+
+                            width: ListView.view.width
                             spacing: 6
-                            LevelSlider {
-                                id: loud
+                            RowLayout {
                                 Layout.fillWidth: true
-                                glyph: app.stream?.muted ? "volume-muted" : app.level < 0.01 ? "volume-0" : app.level < 0.5 ? "volume-1" : "volume-2"
-                                name: i18n("%1 volume", app.title)
-                                enabled: Boolean(app.stream?.hasVolume && app.stream?.volumeWritable)
-                                onMoved: {
-                                    app.stream.muted = false;
-                                    app.stream.volume = Math.round(value * 65536);
+                                spacing: 8
+                                Kirigami.Icon {
+                                    implicitWidth: 20
+                                    implicitHeight: 20
+                                    source: app.stream?.iconName || "hyaline-note-symbolic"
+                                    fallback: "hyaline-note-symbolic"
                                 }
-                                Binding {
-                                    loud.value: Math.min(1, app.level)
-                                    when: !loud.pressed
-                                    restoreMode: Binding.RestoreNone
+                                PC.Label {
+                                    Layout.fillWidth: true
+                                    text: app.title
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                PC.Label {
+                                    text: app.stream?.muted ? i18n("Muted") : i18n("%1%", Math.round(app.level * 100))
+                                    font.pixelSize: 11
+                                    font.features: { "tnum": 1 }
+                                    opacity: 0.6
                                 }
                             }
-                            GlyphButton {
-                                size: 34
-                                glyph: "volume-muted"
-                                on: app.stream?.muted ?? false
-                                onTint: Kirigami.Theme.negativeTextColor
-                                text: on ? i18n("Unmute %1", app.title) : i18n("Mute %1", app.title)
-                                enabled: Boolean(app.stream)
-                                onClicked: app.stream.muted = !app.stream.muted
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                LevelSlider {
+                                    id: loud
+                                    Layout.fillWidth: true
+                                    glyph: app.stream?.muted ? "volume-muted" : app.level < 0.01 ? "volume-0" : app.level < 0.5 ? "volume-1" : "volume-2"
+                                    name: i18n("%1 volume", app.title)
+                                    enabled: Boolean(app.stream?.hasVolume && app.stream?.volumeWritable)
+                                    onMoved: {
+                                        app.stream.muted = false;
+                                        app.stream.volume = Math.round(value * 65536);
+                                    }
+                                    Binding {
+                                        loud.value: Math.min(1, app.level)
+                                        when: !loud.pressed
+                                        restoreMode: Binding.RestoreNone
+                                    }
+                                }
+                                GlyphButton {
+                                    size: 34
+                                    glyph: "volume-muted"
+                                    on: app.stream?.muted ?? false
+                                    onTint: Kirigami.Theme.negativeTextColor
+                                    text: on ? i18n("Unmute %1", app.title) : i18n("Mute %1", app.title)
+                                    enabled: Boolean(app.stream)
+                                    onClicked: app.stream.muted = !app.stream.muted
+                                }
                             }
                         }
                     }

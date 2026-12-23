@@ -77,5 +77,11 @@ ColumnLayout {
             reading: i18np("%1 second", "%1 seconds", Math.round(amount))
             onChosen: v => Shared.notificationSeconds = Math.round(v)
         }
+        SwitchLine {
+            title: i18n("Quiet while focusing")
+            hint: i18n("The focus timer holds notifications back until it ends")
+            on: Shared.focusQuiet
+            onFlipped: on => Shared.focusQuiet = on
+        }
     }
 }

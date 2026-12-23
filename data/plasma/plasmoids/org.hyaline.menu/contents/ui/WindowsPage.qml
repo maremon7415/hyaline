@@ -59,6 +59,29 @@ ColumnLayout {
         }
     }
     Group {
+        title: i18n("Corners of the screen")
+        Repeater {
+            model: [
+                { corner: "topleft", name: i18n("Top left") }, { corner: "topright", name: i18n("Top right") },
+                { corner: "bottomleft", name: i18n("Bottom left") }, { corner: "bottomright", name: i18n("Bottom right") }
+            ]
+            Line {
+                id: line
+                required property var modelData
+                required property int index
+                title: modelData.name
+                hint: index === 0 ? i18n("When the pointer is pushed into it") : ""
+                Choice {
+                    Layout.preferredWidth: 400
+                    labels: [i18n("Nothing"), i18n("Overview"), i18n("Windows"), i18n("Desktop"), i18n("Lock")]
+                    values: ["none", "overview", "windows", "desktop", "lock"]
+                    value: page.now[line.modelData.corner] ?? "none"
+                    onPicked: v => page.look.set({ [line.modelData.corner]: v })
+                }
+            }
+        }
+    }
+    Group {
         title: i18n("Pointer")
         Line {
             title: i18n("Size")

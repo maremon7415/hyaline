@@ -129,12 +129,12 @@ Row {
         spacing: 7
         Ring {
             value: face.island.focusLeft / face.island.focusTotal
-            color: Kirigami.Theme.neutralTextColor
+            color: face.island.resting ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor
         }
         PC.Label {
             anchors.verticalCenter: parent.verticalCenter
             text: face.island.focusText
-            color: Kirigami.Theme.neutralTextColor
+            color: face.island.resting ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor
             font.pixelSize: 13
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }

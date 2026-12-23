@@ -9,7 +9,8 @@ P5Support.DataSource {
 
     readonly property var defaults: ({
         mode: "dark", wallpaper: false, accent: "#4f9dff", look: "Hyaline", blur: 6, refraction: 14, saturation: 1.12,
-        left: "", right: "IAX", radius: 18, opening: "spring", speed: 1, pointer: 24
+        left: "", right: "IAX", radius: 18, opening: "spring", speed: 1, pointer: 24,
+        topleft: "overview", topright: "none", bottomleft: "none", bottomright: "none"
     })
     property var now: defaults
     property var waiting: ({})
