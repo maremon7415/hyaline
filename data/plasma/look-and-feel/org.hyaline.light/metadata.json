@@ -5,7 +5,7 @@
         "Name": "Hyaline Light",
         "Description": "Liquid glass desktop with a control island",
         "License": "GPL-3.0-or-later",
-        "Version": "0.3.0"
+        "Version": "0.3.1"
     },
     "X-Plasma-APIVersion": "2"
 }

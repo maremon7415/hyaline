@@ -44,7 +44,8 @@ function barCovered() {
 effects.windowAdded.connect(w => {
     // Where the bar with the island may be out of sight the popup stays.
     if (hideLevels && w.onScreenDisplay && w.windowClass.startsWith("plasmashell") && !barCovered()) {
-        set({ window: w, duration: 1, type: Effect.Opacity, from: 0, to: 0 });
+        // keepAlive: otherwise KWin holds on to every popup that closes, with its picture, and after a few plasmashell waits forever for a free one.
+        set({ window: w, duration: 1, keepAlive: false, type: Effect.Opacity, from: 0, to: 0 });
         return;
     }
     if (!wanted(w) || effect.isGrabbed(w, Effect.WindowAddedGrabRole)) {
