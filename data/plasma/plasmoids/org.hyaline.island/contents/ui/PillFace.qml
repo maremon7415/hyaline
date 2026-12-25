@@ -13,7 +13,7 @@ Row {
     readonly property string clockText: clock.text
     readonly property int unread: island.notifications.unreadNotificationsCount
 
-    readonly property var said: island.level ?? { icon: "", share: -1, text: "" }
+    readonly property var said: island.reading ?? { icon: "", share: -1, text: "" }
 
     spacing: 9
     add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration * 1.6 } }

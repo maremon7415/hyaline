@@ -28,7 +28,7 @@ PlasmoidItem {
     readonly property int jobCount: history.activeJobsCount
     readonly property int jobPercent: history.jobsPercentage
     // One at a time, the one that ends soonest first.
-    readonly property string activity: level ? "level" : jobCount > 0 ? "job" : focusing ? "focus" : playing && Shared.pillMedia ? "media" : ""
+    readonly property string activity: reading ? "level" : jobCount > 0 ? "job" : focusing ? "focus" : playing && Shared.pillMedia ? "media" : ""
 
     // Focus timer: stored as an end time, so sleep or a slow tick never makes it drift.
     property double focusEnd: 0
@@ -83,6 +83,8 @@ PlasmoidItem {
 
     // Volume, brightness and the like: Plasma says what its popup would show, and the popup itself stays hidden (hyaline_motion).
     property var level: null // { icon, share, text }, share is -1 for words only
+    readonly property var reading: level ?? levels.reading
+    readonly property alias levels: levels
     function show(icon, share, text) {
         level = { icon: icon, share: share, text: text };
         fade.restart();
@@ -99,17 +101,18 @@ PlasmoidItem {
             root.show(icon.value, -1, words.value.replace(/\n/g, " · "));
         }
     }
+    Levels { id: levels }
     Timer {
         id: fade
         interval: 1800
         onTriggered: root.level = null
     }
     // Asked for each time, because the popup has to come back when the last island is taken off the bar.
-    readonly property bool levels: Shared.pillLevels
-    onLevelsChanged: Shared.changeLook("levels " + levels)
+    readonly property bool ownLevels: Shared.pillLevels
+    onOwnLevelsChanged: Shared.changeLook("levels " + ownLevels)
     Component.onCompleted: {
         Shared.islands += 1;
-        Shared.changeLook("levels " + levels);
+        Shared.changeLook("levels " + ownLevels);
     }
     Component.onDestruction: {
         Shared.islands -= 1;

@@ -59,6 +59,16 @@ MouseArea {
         }
     }
 
+    // Beside the pill: brightness on the left, volume on the right. Plasma's spacers there are empty bar.
+    readonly property Item cell: island.parent
+    function spacer(way) {
+        const cells = Array.from(cell?.parent?.children ?? []).filter(c => c.visible && c.applet);
+        const next = cells[cells.indexOf(cell) + way];
+        return next?.applet.plasmoid?.pluginName === "org.kde.plasma.panelspacer" ? next.width : 0;
+    }
+    LevelStrip { pill: pill; levels: pill.island.levels; kind: "brightness"; before: true; gap: pill.spacer(-1) }
+    LevelStrip { pill: pill; levels: pill.island.levels; kind: "volume"; before: false; gap: pill.spacer(1) }
+
     Loader {
         active: pill.island.toastsEnabled
         sourceComponent: Toasts {

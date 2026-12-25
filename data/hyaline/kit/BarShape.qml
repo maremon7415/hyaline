@@ -40,7 +40,7 @@ Item {
     }
     readonly property real spare: Math.max(0, (row?.width ?? 0) - parts[0] - parts[1] - parts[2] - 8)
     readonly property real before: Math.max(0, Math.min(spare, ((row?.width ?? 0) - parts[1]) / 2 - parts[0] - 4))
-    readonly property real needed: 2 * Math.max(parts[0], parts[2]) + parts[1] + 56
+    readonly property real needed: 2 * Math.max(parts[0], parts[2]) + Math.max(parts[1], 280) + 56 // the clock grows to about 280 for a level, the bar should not
     property real pill: Math.max(700, needed, (view?.width ?? 0) * Shared.barWidth / 100)
     readonly property int narrowing: view ? Math.max(0, (view.width - pill) / 2) : 0
     Behavior on pill {
