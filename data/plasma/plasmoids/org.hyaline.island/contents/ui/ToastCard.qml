@@ -81,6 +81,7 @@ PlasmaCore.Window {
     }
 
     LayerShell.Window.scope: "notification"
+    LayerShell.Window.screen: owner.panel?.screenToFollow ?? null
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorTop
     LayerShell.Window.margins.left: left
@@ -94,6 +95,7 @@ PlasmaCore.Window {
     width: owner.cardWidth
     height: Math.ceil((texts.implicitHeight + topPadding + bottomPadding) / 4) * 4 // whole pixels at 125 %
     visible: shown
+    LayerShell.Window.onScreenChanged: if (visible) visible = false // a mapped surface stays where it is, the next lines map it again
     onVisibleChanged: {
         if (!visible && shown) { // closed with its monitor
             Qt.callLater(() => card.visible = Qt.binding(() => card.shown));

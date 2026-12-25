@@ -21,6 +21,7 @@ Item {
     readonly property bool animated: Kirigami.Units.longDuration > 1 // Plasma says 1, not 0, when animations are off
     readonly property real pace: Kirigami.Units.longDuration / 200 / island.dropSpeed / (waiting ? 1.7 : 1)
     readonly property bool hovered: stack.some(c => c.hovered)
+    readonly property var panel: host.Window.window
     readonly property var screen: Application.screens.find(s => s.name === host.Screen.name) ?? null
 
     property var stack: [] // cards that have a place, newest first
@@ -330,6 +331,7 @@ Item {
         property real share: 0
 
         LayerShell.Window.scope: "dock"
+        LayerShell.Window.screen: toasts.panel?.screenToFollow ?? null
         LayerShell.Window.layer: LayerShell.Window.LayerOverlay
         LayerShell.Window.anchors: LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorTop
         LayerShell.Window.margins.left: left
@@ -340,6 +342,7 @@ Item {
         color: "transparent"
         width: toasts.cardWidth + 80
         height: Math.min(640, toasts.host.Screen.height)
+        LayerShell.Window.onScreenChanged: if (visible) visible = false // a mapped surface stays where it is, the next lines map it again
         onVisibleChanged: {
             if (!visible) {
                 ready = false;

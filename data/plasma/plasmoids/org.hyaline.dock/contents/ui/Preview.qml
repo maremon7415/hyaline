@@ -61,6 +61,7 @@ PlasmaCore.Window {
     }
 
     LayerShell.Window.scope: "dock" // KWin does not animate it
+    LayerShell.Window.screen: dock.panel?.screenToFollow ?? null
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorBottom
     LayerShell.Window.margins.left: left
@@ -81,7 +82,14 @@ PlasmaCore.Window {
     onBelowChanged: update()
     width: Math.ceil((row.width + 2 * gap + leftPadding + rightPadding) / 4) * 4
     height: Math.ceil((row.height + 2 * gap + topPadding + bottomPadding) / 4) * 4
-    visible: slot >= 0 && windows.length > 0
+    readonly property bool wanted: slot >= 0 && windows.length > 0
+    visible: wanted
+    LayerShell.Window.onScreenChanged: if (visible) visible = false // as the stage of the dock
+    onVisibleChanged: {
+        if (!visible) {
+            Qt.callLater(() => sheet.visible = Qt.binding(() => sheet.wanted));
+        }
+    }
 
     Connections {
         target: sheet.dock.tasks

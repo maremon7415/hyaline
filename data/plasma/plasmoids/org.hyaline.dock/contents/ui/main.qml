@@ -573,17 +573,25 @@ PlasmoidItem {
         property int below: 0
 
         LayerShell.Window.scope: "dock"
+        LayerShell.Window.screen: dock.panel?.screenToFollow ?? null // Qt moves a window off a monitor that goes away, and never back
         LayerShell.Window.layer: LayerShell.Window.LayerOverlay // the panel rises in its own layer when it gets the keyboard
         LayerShell.Window.anchors: LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorBottom
         LayerShell.Window.margins.left: left
         LayerShell.Window.margins.bottom: below
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        screen: Application.screens.find(s => s.name === dock.Screen.name) ?? null
         flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
         color: "transparent"
         width: resting.width + 2 * side
         height: dock.ground + Math.round(dock.iconSize * dock.geo.peak) + 48
         visible: dock.raised
+        LayerShell.Window.onScreenChanged: if (visible) visible = false // a mapped surface stays where it is, the next lines map it again
+        onVisibleChanged: {
+            if (!visible && dock.raised) { // also when it was closed with its monitor
+                Qt.callLater(() => stage.visible = Qt.binding(() => dock.raised));
+            }
+        }
         onFrameSwapped: {
             if (dock.wanted && !dock.live) {
                 dock.live = true;

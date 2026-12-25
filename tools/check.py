@@ -13,6 +13,11 @@ for f in root.glob("data/**/*.json"):
 for f in root.glob("data/**/*.svg"):
     ET.parse(f)
 
+# Qt moves a window off a monitor that goes away and never back, so every overlay has to name its screen.
+overlays = [f for f in root.glob("data/**/*.qml") if "LayerShell.Window.scope:" in f.read_text()]
+lost = [f.name for f in overlays if f.read_text().count("LayerShell.Window.scope:") != f.read_text().count("LayerShell.Window.screen:")]
+assert overlays and not lost, f"overlay windows without LayerShell.Window.screen: {lost}"
+
 used = set()
 for f in root.glob("data/plasma/plasmoids/**/*.qml"):
     text = f.read_text()
